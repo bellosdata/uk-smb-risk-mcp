@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bellosdata/uk-smb-risk-mcp",
+  "title": "BellosData UK Business Risk, Insolvency & Compliance MCP",
+  "description": "Cross-joined UK supplier due diligence MCP server uniting Companies House, The Gazette winding-up petitions, and FSA Food Hygiene Ratings into a deterministic 0-100 risk score with hosted OAuth 2.1.",
+  "repository": {
+    "url": "https://github.com/bellosdata/uk-smb-risk-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://mcp.bellosdata.co.uk/get-skill",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.bellosdata.co.uk/mcp/"
+    }
+  ]
+}
