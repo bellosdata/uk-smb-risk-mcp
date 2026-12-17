@@ -1,0 +1,40 @@
+name: Ingest Curated UK Data (BigQuery Medallion — £0/mo Serverless)
+
+on:
+  schedule:
+    # 02:30 UTC daily — strictly inside The Gazette's 9pm-7am UK Fair Use window
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Authenticate to Google Cloud
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up gcloud CLI
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install minimal dependencies
+        run: pip install --no-cache-dir httpx pydantic pydantic-settings
+
+      - name: Run UK Curated BigQuery Pipeline (FCDO Sanctions + Gazette -> Bronze/Silver/Gold)
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        env:
+          PYTHONPATH: src
+          BIGQUERY_PROJECT_ID: bellosdata-mcp
+          CLOUDSDK_METRICS_ENVIRONMENT: datacloud.antigravity
+        run: python scripts/ingest_curated_uk.py
