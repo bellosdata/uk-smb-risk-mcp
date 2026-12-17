@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "name": "bellosdata-uk-smb-risk",
+  "version": "0.1.0",
+  "display_name": "BellosData UK Business Risk & Compliance",
+  "description": "Vet UK suppliers, tenants, and hospitality clients in seconds across Companies House, The Gazette insolvency notices, and FSA Food Hygiene Ratings with a deterministic 0-100 risk score.",
+  "author": {
+    "name": "BellosData",
+    "url": "https://bellosdata.co.uk"
+  },
+  "license": "MIT",
+  "homepage": "https://mcp.bellosdata.co.uk/get-skill",
+  "mcp_servers": {
+    "uk-smb-risk": {
+      "transport": "http",
+      "url": "${BELLOSDATA_MCP_URL:-https://mcp.bellosdata.co.uk/mcp/}",
+      "auth": {
+        "type": "oauth2",
+        "pkce": true,
+        "authorization_server_metadata": "${BELLOSDATA_MCP_URL:-https://mcp.bellosdata.co.uk}/.well-known/oauth-authorization-server"
+      }
+    }
+  },
+  "skills": [
+    {
+      "name": "uk-supplier-kyb-check",
+      "path": "skills/uk-supplier-kyb-check/SKILL.md",
+      "tier": "free",
+      "summary": "Run a 1-prompt UK company credit, insolvency, and hygiene background check (10 free checks/month)."
+    },
+    {
+      "name": "uk-compliance-lead-radar",
+      "path": "skills/uk-compliance-lead-radar/SKILL.md",
+      "tier": "pro",
+      "summary": "Scan distressed UK companies, poor-hygiene hospitality venues, and batch-vet up to 20 suppliers in one turn."
+    }
+  ],
+  "pricing": {
+    "model": "freemium",
+    "free_quota": "10 vet_uk_company checks/month",
+    "pro_url": "https://buy.stripe.com/eVqcN57LCcFY386gvb0Ny00"
+  }
+}

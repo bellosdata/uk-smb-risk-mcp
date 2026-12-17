@@ -1,0 +1,33 @@
+# Ultra-lean Google Cloud Run production container (~120 MB, scale-to-zero, zero Apify bloat)
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ENABLE_APIFY_BILLING=false \
+    ENFORCE_FREEMIUM_GATES=true \
+    STORAGE_BACKEND=firestore \
+    TELEMETRY_DB_PATH=/tmp/telemetry.db \
+    HOST=0.0.0.0 \
+    PORT=8080
+
+WORKDIR /app
+
+# Create non-root runtime user
+RUN useradd --create-home --shell /bin/bash appuser
+
+COPY requirements.cloudrun.txt ./
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.cloudrun.txt
+
+COPY pyproject.toml README.md plugin.json ./
+COPY src ./src
+COPY skills ./skills
+
+RUN pip install --no-cache-dir --no-deps -e . \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["python", "-m", "uk_smb_risk_mcp.main"]

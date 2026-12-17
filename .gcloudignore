@@ -1,0 +1,15 @@
+.venv/
+.git/
+.gitignore
+.env
+.env.*
+data/
+storage/
+apify_storage/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.egg-info/
+tests/
+docs/
+scripts/

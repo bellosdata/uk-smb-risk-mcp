@@ -1,0 +1,14 @@
+{
+  "actorSpecification": 1,
+  "name": "uk-smb-risk-mcp",
+  "title": "UK SMB Risk, Insolvency & Compliance MCP",
+  "description": "Cross-joined UK business risk vetting & compliance trigger MCP server uniting Companies House, The Gazette Insolvency notices, and FSA Food Hygiene Ratings into a deterministic 0-100 risk score.",
+  "version": "0.1",
+  "meta": {
+    "templateId": "python-mcp-standby"
+  },
+  "dockerfile": "../Dockerfile",
+  "usesStandbyMode": true,
+  "minMemoryMbytes": 256,
+  "maxMemoryMbytes": 1024
+}

@@ -1,0 +1,17 @@
+{
+  "company-vet": {
+    "eventTitle": "UK Company Risk & Compliance Dossier",
+    "eventDescription": "Charged per UK company vetted via vet_uk_company or batch_vet_uk_companies (cross-joining Companies House, Gazette insolvency, and FHRS hygiene).",
+    "eventPriceUsd": 0.03
+  },
+  "distress-scan-item": {
+    "eventTitle": "Enriched Distressed SMB Record",
+    "eventDescription": "Charged per enriched UK insolvency notice returned by scan_distressed_smbs.",
+    "eventPriceUsd": 0.015
+  },
+  "compliance-trigger-item": {
+    "eventTitle": "Enriched Hygiene Compliance Trigger Record",
+    "eventDescription": "Charged per low-hygiene UK establishment returned by scan_hygiene_compliance_triggers.",
+    "eventPriceUsd": 0.015
+  }
+}
