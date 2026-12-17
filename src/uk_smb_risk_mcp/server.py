@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from mcp.server import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -258,6 +259,22 @@ def create_asgi_app(
     )
 
     app.add_middleware(_ApifyAndFreemiumASGIMiddleware, store=store)
+    # Allow the BellosData company site (bellosdata.ai / Firebase Hosting) to post
+    # cookieless analytics beacons and run live preview checks cross-origin.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "https://bellosdata.ai",
+            "https://www.bellosdata.ai",
+            "https://bellosdata.web.app",
+            "https://bellosdata.firebaseapp.com",
+            "https://bellosdata-ai.web.app",
+            "https://bellosdata-web.web.app",
+        ],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type"],
+        max_age=86400,
+    )
 
     @app.get("/")
     async def root_health(request: Request, ref: str = "direct"):
