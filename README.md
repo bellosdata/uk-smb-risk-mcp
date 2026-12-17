@@ -24,8 +24,8 @@ Non-technical and technical users alike can connect in under 30 seconds via host
 
 | Tier | Included Tools & Limits | Price |
 | :--- | :--- | :---: |
-| **Free Skill & MCP** | `vet_uk_company` (**10 full UK company risk checks / month**) + Free `uk-supplier-kyb-check` Skill | **$0 / month** |
-| **BellosData Pro** | Unlimited `vet_uk_company`, **`batch_vet_uk_companies`** (up to 20 companies/call), **`scan_distressed_smbs`**, **`scan_hygiene_compliance_triggers`** + Pro `uk-compliance-lead-radar` Skill | **$29 / month** |
+| **Free Skill & MCP** | `vet_uk_company` (**10 full UK company risk checks / month**) + Free `uk-supplier-kyb-check` Skill | **£0 / month** |
+| **BellosData Pro** *(7-Day Free Trial)* | Unlimited `vet_uk_company`, **`batch_vet_uk_companies`** (up to 20 companies/call), **`scan_distressed_smbs`**, **`scan_hygiene_compliance_triggers`** + Pro `uk-compliance-lead-radar` Skill | **£19 / month** *(Founding Launch Price)* |
 
 ---
 

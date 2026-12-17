@@ -11,8 +11,9 @@ import json
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
 
+from uk_smb_risk_mcp.analytics import LakehouseAnalyticsSink
 from uk_smb_risk_mcp.config import Settings, get_settings
 from uk_smb_risk_mcp.tiers import FirestoreTierStore, TelemetryAndTierStore, TierName
 
@@ -162,6 +163,7 @@ def _extract_paddle_email(payload: dict[str, Any]) -> str | None:
 def create_webhook_router(
     store: TelemetryAndTierStore | FirestoreTierStore,
     settings: Settings | None = None,
+    analytics: LakehouseAnalyticsSink | None = None,
 ) -> APIRouter:
     """Create `/webhooks/lemonsqueezy` and `/webhooks/paddle` routers."""
     router = APIRouter(prefix="/webhooks", tags=["billing-webhooks"])
@@ -266,6 +268,7 @@ def create_webhook_router(
     @router.post("/stripe")
     async def stripe_webhook(
         request: Request,
+        background_tasks: BackgroundTasks,
         stripe_signature: str | None = Header(default=None),
     ):
         cfg = settings or get_settings()
@@ -314,7 +317,23 @@ def create_webhook_router(
             event_type=event_type,
             external_id=external_id or None,
         )
-        logger.info("Stripe webhook %s -> user=%s tier=%s", event_type, user_id, target_tier)
+        if analytics is not None:
+            raw_amt = obj.get("amount_total") or obj.get("amount_paid") or 0
+            currency = str(obj.get("currency") or "gbp").upper()
+            amt_gbp = round(float(raw_amt) / 100.0, 2) if raw_amt else 0.0
+            sub_status = str(obj.get("status") or ("active" if target_tier == "pro" else "canceled")).lower()
+            background_tasks.add_task(
+                analytics.track_billing_event,
+                provider="stripe",
+                event_type=event_type,
+                user_id=user_id,
+                target_tier=target_tier,
+                subscription_status=sub_status,
+                amount_gbp=amt_gbp,
+                currency=currency,
+                external_event_id=external_id or None,
+            )
+        logger.info("Stripe webhook %s -> user=%s tier=%s", event_name if "event_name" in locals() else event_type, user_id, target_tier)
         return {"status": "processed", "provider": "stripe", "user_id": user_id, "tier": target_tier}
 
     return router

@@ -6,6 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ENABLE_APIFY_BILLING=false \
     ENFORCE_FREEMIUM_GATES=true \
     STORAGE_BACKEND=firestore \
+    ENABLE_BIGQUERY_ANALYTICS=true \
+    BIGQUERY_PROJECT_ID=bellosdata-mcp \
     TELEMETRY_DB_PATH=/tmp/telemetry.db \
     HOST=0.0.0.0 \
     PORT=8080
@@ -22,6 +24,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY pyproject.toml README.md plugin.json ./
 COPY src ./src
 COPY skills ./skills
+COPY assets ./assets
 
 RUN pip install --no-cache-dir --no-deps -e . \
     && chown -R appuser:appuser /app

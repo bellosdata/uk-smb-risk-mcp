@@ -1,9 +1,18 @@
-"""High-converting SaaS landing page, Privacy Policy, and Terms of Service templates for BellosData."""
+"""Science-backed, high-trust UK Fintech Light-Mode landing page, legal pages & plain-English UI."""
 
 from html import escape
 import json
 
 from uk_smb_risk_mcp import __version__
+
+BELLOSDATA_LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 40" width="184" height="32" fill="none" role="img" aria-label="BellosData">
+  <rect x="0" y="2" width="36" height="36" rx="9" fill="#0F2942"/>
+  <path d="M18 7.5L28.5 11.8V19.6C28.5 26.2 24 31 18 33C12 31 7.5 26.2 7.5 19.6V11.8L18 7.5Z" fill="#163859" stroke="#10B981" stroke-width="1.8"/>
+  <rect x="12" y="21.5" width="3.2" height="6.5" rx="1" fill="#E2E8F0"/>
+  <rect x="16.4" y="17.5" width="3.2" height="10.5" rx="1" fill="#34D399"/>
+  <rect x="20.8" y="13.5" width="3.2" height="14.5" rx="1" fill="#10B981"/>
+  <text x="46" y="27" font-family="'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="-0.5" fill="#0F2942">Bellos<tspan fill="#10B981">Data</tspan></text>
+</svg>"""
 
 
 def render_landing_page(
@@ -12,46 +21,54 @@ def render_landing_page(
     upgrade_checkout_url: str,
     ref: str = "direct",
     free_limit: int = 10,
+    experiment_variant: str = "v2_light_gbp19_livepreview",
+    customer_portal_url: str = "",
 ) -> str:
-    """Render the conversion-optimized dark-mode SaaS landing page with GEO Schema.org JSON-LD."""
+    """Render the science-backed Light-Mode SaaS landing page (humans first, AI agents preserved)."""
     base = base_url.rstrip("/")
     mcp_url = f"{base}/mcp/"
     safe_ref = escape(ref)
     safe_base = escape(base)
     safe_mcp = escape(mcp_url)
     safe_upgrade = escape(upgrade_checkout_url)
+    safe_variant = escape(experiment_variant)
+    portal_link_html = (
+        f'<a href="{escape(customer_portal_url)}" target="_blank" rel="noopener">Manage / Cancel Subscription</a>'
+        if customer_portal_url.strip()
+        else ""
+    )
 
     schema_graph = {
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "SoftwareApplication",
-                "name": "BellosData UK Business Risk & Compliance MCP",
+                "name": "BellosData UK Company Safety & Insolvency Checker (MCP + AI Assistant)",
                 "applicationCategory": "BusinessApplication",
-                "operatingSystem": "Web, Claude, ChatGPT, Gemini, Cursor",
+                "operatingSystem": "Web, ChatGPT, Claude, Gemini, Cursor",
                 "softwareVersion": __version__,
                 "url": f"{base}/get-skill",
                 "description": (
-                    "Model Context Protocol (MCP) server and AI Skill uniting UK Companies House, "
-                    "The Gazette insolvency notices, and FSA Food Hygiene Ratings into a deterministic "
-                    "0-100 supplier and SMB risk score."
+                    "Check if any UK company is safe to pay in 5 seconds inside ChatGPT, Claude, Gemini, or Cursor. "
+                    "Cross-joins official UK Companies House filings, The Gazette winding-up petitions, and "
+                    "Food Standards Agency hygiene ratings into a clear 0-100 risk score."
                 ),
                 "offers": [
                     {
                         "@type": "Offer",
-                        "name": "Free Skill & MCP Tier",
+                        "name": "Starter Free Forever",
                         "price": "0",
-                        "priceCurrency": "USD",
-                        "description": f"{free_limit} UK company risk checks per month with free SKILL.md workflow.",
+                        "priceCurrency": "GBP",
+                        "description": f"{free_limit} free UK company safety checks every month with no card required.",
                     },
                     {
                         "@type": "Offer",
-                        "name": "BellosData Pro",
-                        "price": "29",
-                        "priceCurrency": "USD",
+                        "name": "BellosData Pro (Founding Launch Price)",
+                        "price": "19",
+                        "priceCurrency": "GBP",
                         "description": (
-                            "Unlimited UK company checks, batch screening up to 20 companies, "
-                            "live Gazette insolvency radar, and FSA hygiene compliance leads."
+                            "7-day free trial, then £19/month. Unlimited single checks, batch screen up to 20 suppliers, "
+                            "daily insolvency radar, and food hygiene warning finder."
                         ),
                     },
                 ],
@@ -61,36 +78,36 @@ def render_landing_page(
                 "mainEntity": [
                     {
                         "@type": "Question",
-                        "name": "How can I vet a UK company for insolvency or overdue accounts inside Claude or ChatGPT?",
+                        "name": "How can I check if a UK supplier or builder is safe to pay using ChatGPT or Claude?",
                         "acceptedAnswer": {
                             "@type": "Answer",
                             "text": (
-                                f"Connect the BellosData UK Business Risk MCP server at {mcp_url} using one-click "
-                                "OAuth and download the free uk-supplier-kyb-check SKILL.md. It cross-joins UK Companies House, "
-                                "The Gazette winding-up petitions, and FSA Food Hygiene Ratings into a deterministic 0-100 risk score."
+                                f"Connect BellosData at {mcp_url} by signing in with your email (no passwords or technical keys) "
+                                "and download our free UK Company Safety Assistant guide. It checks Companies House, The Gazette "
+                                "winding-up petitions, and Food Hygiene Ratings together in 5 seconds."
                             ),
                         },
                     },
                     {
                         "@type": "Question",
-                        "name": "Do non-technical users need API keys to use BellosData MCP?",
+                        "name": "Why isn't checking Companies House alone enough?",
                         "acceptedAnswer": {
                             "@type": "Answer",
                             "text": (
-                                "No. Non-technical users connect via hosted browser OAuth 2.1 with PKCE in Claude or ChatGPT "
-                                f"Connectors and start with {free_limit} free UK company checks per month without copying raw tokens."
+                                "Companies House frequently still shows a company as Active days or weeks after a High Court "
+                                "winding-up petition has been published in The Gazette. BellosData cross-checks all three official "
+                                "UK government sources in one 5-second check."
                             ),
                         },
                     },
                     {
                         "@type": "Question",
-                        "name": "How is BellosData UK SMB Risk MCP different from checking Companies House alone?",
+                        "name": "Do I need technical skills or API keys to use BellosData?",
                         "acceptedAnswer": {
                             "@type": "Answer",
                             "text": (
-                                "Companies House often still lists a business as Active even after a winding-up petition has been "
-                                "published in The Gazette. BellosData cross-joins Companies House filings, Gazette corporate insolvency "
-                                "notices, and FSA hygiene ratings with conservative name and postcode entity resolution."
+                                f"No. Non-technical UK business owners connect with just an email address and get {free_limit} "
+                                "free company checks every month with no credit card required."
                             ),
                         },
                     },
@@ -115,240 +132,285 @@ def render_landing_page(
     )
 
     return f"""<!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BellosData — UK Business Risk, Insolvency &amp; Compliance MCP + AI Skill</title>
-  <meta name="description" content="Vet any UK company in 5 seconds inside Claude, ChatGPT, Gemini, or Cursor. Cross-joins Companies House, The Gazette winding-up petitions, and FSA Hygiene Ratings into a deterministic 0-100 risk score." />
-  <link rel="canonical" href="{safe_base}/get-skill" />
-  <meta property="og:title" content="BellosData — Vet Any UK Company in 5 Seconds Inside Your AI" />
-  <meta property="og:description" content="Free AI Skill + Remote MCP Server uniting Companies House, The Gazette insolvency notices, and FSA Hygiene Ratings. 10 free checks/month, zero API keys." />
+  <title>BellosData — Check if Any UK Company Is Safe to Pay in 5 Seconds</title>
+  <meta name="description" content="Don't lose a deposit to a supplier with a hidden winding-up petition. Check official UK Companies House, The Gazette court notices, and Food Hygiene Ratings in 5 seconds inside ChatGPT or Claude. 10 free checks/month." />
+  <link rel="canonical" href="{safe_base}/" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:title" content="BellosData — Check if Any UK Company Is Safe to Pay in 5 Seconds" />
+  <meta property="og:description" content="Official UK Companies House + Gazette winding-up petitions + Food Hygiene Ratings inside ChatGPT &amp; Claude. 10 free checks/month, no card required." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="{safe_base}/get-skill" />
+  <meta property="og:url" content="{safe_base}/" />
+  <meta property="og:image" content="{safe_base}/brand/icon.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
   <script type="application/ld+json">{schema_json}</script>
   <style>
     :root {{
-      --bg: #070b14;
-      --bg-card: #0f172a;
-      --bg-card-2: #111c33;
-      --border: #1e293b;
-      --border-hi: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #22c55e;
-      --accent-dark: #052e16;
-      --cyan: #38bdf8;
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.14);
-      --amber: #f59e0b;
+      --navy: #0F2942;
+      --navy-soft: #163859;
+      --slate: #334155;
+      --muted: #64748B;
+      --canvas: #F8FAFC;
+      --white: #FFFFFF;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --emerald: #10B981;
+      --emerald-dark: #059669;
+      --emerald-bg: #ECFDF5;
+      --amber: #F59E0B;
+      --amber-bg: #FFFBEB;
+      --red: #EF4444;
+      --red-bg: #FEF2F2;
+      --shadow-sm: 0 1px 2px rgba(15, 41, 66, 0.05);
+      --shadow-md: 0 10px 30px rgba(15, 41, 66, 0.07);
     }}
     * {{ box-sizing: border-box; }}
     html {{ scroll-behavior: smooth; }}
     body {{
       margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background:
-        radial-gradient(900px 450px at 15% -5%, rgba(34, 197, 94, 0.14), transparent 60%),
-        radial-gradient(750px 400px at 85% 0%, rgba(56, 189, 248, 0.12), transparent 60%),
-        var(--bg);
-      color: var(--text);
-      line-height: 1.55;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--canvas);
+      color: var(--navy);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
     }}
+    h1, h2, h3 {{ font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; color: var(--navy); }}
     a {{ color: inherit; }}
     .container {{ max-width: 1120px; margin: 0 auto; padding: 0 20px; }}
 
-    /* Nav */
+    /* Top Nav */
     header {{
       position: sticky; top: 0; z-index: 40;
-      backdrop-filter: blur(12px);
-      background: rgba(7, 11, 20, 0.82);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }}
     .nav {{
       display: flex; align-items: center; justify-content: space-between;
-      height: 66px; gap: 16px;
+      height: 68px; gap: 16px;
     }}
-    .brand {{
-      display: flex; align-items: center; gap: 10px;
-      font-weight: 800; font-size: 18px; letter-spacing: -0.02em; text-decoration: none;
-    }}
-    .brand-dot {{
-      width: 28px; height: 28px; border-radius: 8px;
-      background: linear-gradient(135deg, #22c55e, #0ea5e9);
-      display: inline-flex; align-items: center; justify-content: center;
-      color: #03130a; font-weight: 900; font-size: 14px;
-    }}
-    .nav-links {{ display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }}
+    .nav-links {{ display: flex; align-items: center; gap: 24px; font-size: 14.5px; font-weight: 500; color: var(--slate); }}
     .nav-links a {{ text-decoration: none; }}
-    .nav-links a:hover {{ color: var(--text); }}
+    .nav-links a:hover {{ color: var(--navy); }}
     .nav-cta {{
-      background: var(--accent); color: var(--accent-dark) !important;
-      padding: 8px 14px; border-radius: 9px; font-weight: 700; text-decoration: none;
+      background: var(--navy); color: var(--white) !important;
+      padding: 9px 16px; border-radius: 9px; font-weight: 700; font-size: 14px; text-decoration: none;
     }}
+    .nav-cta:hover {{ background: var(--navy-soft); }}
 
     /* Hero */
-    .hero {{ padding: 56px 0 40px; }}
+    .hero {{ padding: 48px 0 36px; }}
     .hero-grid {{
-      display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 36px; align-items: center;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: start;
     }}
-    .pill {{
+    .trust-pill {{
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 12px; border-radius: 999px;
-      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3);
-      color: #86efac; font-size: 12.5px; font-weight: 600; margin-bottom: 18px;
+      padding: 6px 13px; border-radius: 999px;
+      background: var(--emerald-bg); border: 1px solid #A7F3D0;
+      color: #065F46; font-size: 13px; font-weight: 600; margin-bottom: 16px;
     }}
-    .pill .dot {{ width: 8px; height: 8px; border-radius: 999px; background: var(--accent); }}
+    .trust-pill .dot {{ width: 8px; height: 8px; border-radius: 999px; background: var(--emerald); }}
     h1 {{
-      font-size: clamp(32px, 4.4vw, 50px);
-      line-height: 1.08; letter-spacing: -0.03em; margin: 0 0 16px;
+      font-size: clamp(32px, 4.3vw, 48px);
+      line-height: 1.09; letter-spacing: -0.03em; margin: 0 0 16px;
     }}
-    .lead {{ font-size: 17px; color: #cbd5e1; margin: 0 0 24px; max-width: 580px; }}
-    .cta-row {{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }}
+    .lead {{ font-size: 17.5px; color: var(--slate); margin: 0 0 24px; max-width: 590px; }}
+
+    /* Live Wise-Style Instant Check Box */
+    .preview-box {{
+      background: var(--white);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 18px;
+    }}
+    .preview-label {{
+      font-size: 13px; font-weight: 700; color: var(--navy);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }}
+    .preview-label span {{ font-weight: 500; color: var(--muted); font-size: 12.5px; }}
+    .preview-form {{ display: flex; gap: 10px; flex-wrap: wrap; }}
+    .preview-input {{
+      flex: 1 1 240px; padding: 13px 15px; border-radius: 10px;
+      border: 1.5px solid var(--border-strong); font-size: 15px; color: var(--navy);
+      background: var(--canvas); font-family: inherit;
+    }}
+    .preview-input:focus {{ outline: none; border-color: var(--emerald); background: var(--white); }}
     .btn {{
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       padding: 12px 18px; border-radius: 10px; font-weight: 700; font-size: 14.5px;
-      text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: transform .12s ease, opacity .12s ease;
+      text-decoration: none; cursor: pointer; border: 1.5px solid transparent;
+      transition: transform .12s ease, background .12s ease;
     }}
-    .btn:hover {{ transform: translateY(-1px); opacity: 0.95; }}
-    .btn-primary {{ background: var(--accent); color: var(--accent-dark); }}
-    .btn-secondary {{ background: var(--bg-card-2); color: var(--text); border-color: var(--border-hi); }}
-    .btn-pro {{ background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16; width: 100%; }}
+    .btn:hover {{ transform: translateY(-1px); }}
+    .btn-primary {{ background: var(--emerald); color: #FFFFFF; }}
+    .btn-primary:hover {{ background: var(--emerald-dark); }}
+    .btn-navy {{ background: var(--navy); color: #FFFFFF; }}
+    .btn-navy:hover {{ background: var(--navy-soft); }}
+    .btn-outline {{ background: var(--white); color: var(--navy); border-color: var(--border-strong); }}
+    .btn-outline:hover {{ background: var(--canvas); }}
 
-    .copy-box {{
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #0b1222; border: 1px solid var(--border-hi); border-radius: 12px;
-      padding: 10px 12px; max-width: 560px;
+    .preview-result {{
+      display: none; margin-top: 14px; padding: 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--canvas);
     }}
-    .copy-box code {{
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px; color: var(--cyan); overflow-x: auto; white-space: nowrap;
-    }}
-    .copy-btn {{
-      flex-shrink: 0; background: #1e293b; color: var(--text); border: 1px solid #334155;
-      border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
-    }}
-    .copy-btn:hover {{ background: #334155; }}
-    .micro-trust {{ font-size: 12.5px; color: var(--muted); margin-top: 10px; }}
+    .preview-result.show {{ display: block; }}
+    .res-top {{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }}
+    .res-company {{ font-weight: 800; font-size: 16px; color: var(--navy); }}
+    .res-pill {{ padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }}
+    .pill-low {{ background: var(--emerald-bg); color: #065F46; border: 1px solid #A7F3D0; }}
+    .pill-mod {{ background: var(--amber-bg); color: #92400E; border: 1px solid #FDE68A; }}
+    .pill-high {{ background: var(--red-bg); color: #991B1B; border: 1px solid #FECACA; }}
+    .res-meta {{ font-size: 13.5px; color: var(--slate); display: grid; gap: 5px; margin-bottom: 10px; }}
+    .res-cta {{ font-size: 13.5px; font-weight: 700; color: var(--emerald-dark); text-decoration: none; }}
 
-    /* Live Proof Card */
+    .micro-trust {{
+      display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); font-weight: 500;
+    }}
+
+    /* Proof Card (Right Column) */
     .proof-card {{
-      background: linear-gradient(180deg, #111b31 0%, #0b1222 100%);
-      border: 1px solid var(--border-hi); border-radius: 18px; padding: 22px;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
     }}
     .proof-head {{
       display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px;
     }}
-    .proof-title {{ font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }}
+    .proof-kicker {{ font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }}
     .badge-crit {{
-      background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
+      background: var(--red-bg); color: #991B1B; border: 1px solid #FECACA;
       padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
     }}
-    .company-row {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; gap: 12px; }}
-    .company-name {{ font-size: 18px; font-weight: 800; }}
-    .company-num {{ font-family: monospace; color: var(--cyan); font-size: 13px; }}
-    .score-meter {{
-      display: flex; align-items: center; gap: 14px;
-      background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.28);
-      border-radius: 12px; padding: 14px; margin-bottom: 14px;
-    }}
-    .score-num {{ font-size: 34px; font-weight: 900; color: #f87171; line-height: 1; }}
-    .score-desc {{ font-size: 13px; color: #fecaca; }}
+    .compare-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }}
+    .compare-box {{ padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; }}
+    .compare-ch {{ background: #F0FDF4; border-color: #BBF7D0; }}
+    .compare-bd {{ background: var(--red-bg); border-color: #FECACA; }}
+    .compare-box strong {{ display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }}
     .signal-list {{ list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; font-size: 13.5px; }}
     .signal-list li {{
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--canvas); border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px;
     }}
-    .tag-ok {{ color: #86efac; font-weight: 700; font-size: 12px; }}
-    .tag-bad {{ color: #fca5a5; font-weight: 700; font-size: 12px; font-family: monospace; }}
-    .verdict {{
-      font-size: 12.5px; color: #cbd5e1; background: #09101f; border-left: 3px solid var(--red);
-      padding: 10px 12px; border-radius: 0 8px 8px 0;
+    .pts-bad {{ color: #B91C1C; font-weight: 800; font-size: 12.5px; }}
+    .verdict-box {{
+      background: var(--navy); color: var(--white); border-radius: 10px;
+      padding: 12px 14px; font-size: 13.5px;
     }}
+    .verdict-box strong {{ color: #6EE7B7; }}
 
-    /* Trust strip */
-    .trust-strip {{
-      margin: 18px 0 48px; padding: 16px 20px; border-radius: 14px;
-      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+    /* Official Data Trust Strip */
+    .trust-bar {{
+      margin: 26px 0 40px; padding: 16px 22px; border-radius: 14px;
+      background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px;
-      font-size: 13.5px; color: #cbd5e1;
+      font-size: 13.5px; color: var(--slate); font-weight: 600;
     }}
-    .trust-strip span {{ display: inline-flex; align-items: center; gap: 8px; }}
 
     /* Sections */
-    section {{ padding: 38px 0; }}
+    section {{ padding: 36px 0; }}
     .section-head {{ margin-bottom: 24px; }}
-    .section-head h2 {{ font-size: clamp(24px, 3vw, 34px); margin: 0 0 8px; letter-spacing: -0.02em; }}
-    .section-head p {{ color: var(--muted); margin: 0; max-width: 680px; }}
+    .section-head h2 {{ font-size: clamp(24px, 3vw, 34px); margin: 0 0 8px; letter-spacing: -0.025em; }}
+    .section-head p {{ color: var(--slate); margin: 0; max-width: 680px; font-size: 16px; }}
 
-    /* Install Tabs */
-    .tabs {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }}
-    .tab-btn {{
-      background: var(--bg-card); color: var(--muted); border: 1px solid var(--border);
-      padding: 9px 15px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    /* 3-Step Non-Technical Setup */
+    .steps-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }}
+    .step-card {{
+      background: var(--white); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: var(--shadow-sm);
     }}
-    .tab-btn.active {{ background: #1e293b; color: var(--text); border-color: var(--cyan); }}
-    .tab-panel {{
-      display: none; background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 22px;
+    .step-num {{
+      width: 30px; height: 30px; border-radius: 999px; background: var(--navy); color: var(--white);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; margin-bottom: 12px;
     }}
-    .tab-panel.active {{ display: block; }}
-    .tab-panel ol {{ margin: 10px 0 0; padding-left: 20px; display: grid; gap: 10px; color: #e2e8f0; }}
-    pre {{
-      background: #070b14; border: 1px solid var(--border); border-radius: 10px;
-      padding: 14px; overflow-x: auto; font-size: 13px; color: #38bdf8; margin: 12px 0 0;
-    }}
+    .step-card h3 {{ margin: 0 0 6px; font-size: 17px; }}
+    .step-card p {{ margin: 0; color: var(--slate); font-size: 14.5px; }}
 
-    /* Tool Cards */
-    .grid-4 {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }}
-    .card {{
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 20px;
+    .setup-bar {{
+      background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      box-shadow: var(--shadow-sm);
     }}
-    .card-top {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }}
-    .tool-name {{ font-family: monospace; font-size: 15px; font-weight: 800; color: var(--cyan); }}
-    .tier-free {{ background: rgba(34,197,94,0.14); color: #86efac; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }}
-    .tier-pro {{ background: rgba(56,189,248,0.14); color: #7dd3fc; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }}
-    .card p {{ margin: 0; color: var(--muted); font-size: 14px; }}
+    .copy-box {{
+      display: flex; align-items: center; gap: 10px; background: var(--canvas);
+      border: 1px solid var(--border-strong); border-radius: 10px; padding: 8px 10px; max-width: 100%;
+    }}
+    .copy-box code {{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px; color: var(--navy); overflow-x: auto; white-space: nowrap;
+    }}
+    .dl-row {{ display: flex; flex-wrap: wrap; gap: 10px; }}
 
-    /* Pricing */
-    .pricing-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; align-items: stretch; }}
+    /* 4 Plain-English Capabilities */
+    .grid-2 {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }}
+    .feat-card {{
+      background: var(--white); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: var(--shadow-sm);
+    }}
+    .feat-top {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }}
+    .feat-title {{ font-size: 16.5px; font-weight: 800; color: var(--navy); }}
+    .tag-free {{ background: var(--emerald-bg); color: #065F46; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }}
+    .tag-pro {{ background: #EFF6FF; color: #1E40AF; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }}
+    .feat-card p {{ margin: 0; color: var(--slate); font-size: 14.5px; }}
+
+    /* Pricing (3 Clean Tiers — Hick's Law + Anchoring) */
+    .pricing-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }}
     .price-card {{
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 26px; display: flex; flex-direction: column; justify-content: space-between;
+      background: var(--white); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow-sm);
     }}
     .price-card.featured {{
-      border-color: rgba(34, 197, 94, 0.55);
-      background: linear-gradient(180deg, rgba(34,197,94,0.08), var(--bg-card) 45%);
+      border: 2px solid var(--emerald);
+      box-shadow: 0 14px 36px rgba(16, 185, 129, 0.14);
+      position: relative;
     }}
-    .price {{ font-size: 40px; font-weight: 900; margin: 10px 0 6px; letter-spacing: -0.03em; }}
-    .price span {{ font-size: 15px; font-weight: 500; color: var(--muted); }}
-    .feat-list {{ list-style: none; padding: 0; margin: 18px 0 24px; display: grid; gap: 10px; font-size: 14.5px; color: #e2e8f0; }}
-    .feat-list li::before {{ content: "✓ "; color: var(--accent); font-weight: 900; }}
+    .price-line {{ display: flex; align-items: baseline; gap: 8px; margin: 12px 0 4px; }}
+    .price-big {{ font-size: 38px; font-weight: 800; color: var(--navy); letter-spacing: -0.03em; line-height: 1; }}
+    .price-strike {{ font-size: 18px; color: var(--muted); text-decoration: line-through; font-weight: 600; }}
+    .price-per {{ font-size: 14px; color: var(--muted); }}
+    .trial-note {{ font-size: 13px; color: #065F46; font-weight: 700; margin-bottom: 14px; }}
+    .check-list {{ list-style: none; padding: 0; margin: 14px 0 22px; display: grid; gap: 9px; font-size: 14px; color: var(--slate); }}
+    .check-list li::before {{ content: "✓ "; color: var(--emerald-dark); font-weight: 900; }}
+    .anchor-note {{
+      margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--muted);
+    }}
 
-    /* FAQ */
-    .faq-grid {{ display: grid; gap: 12px; }}
+    /* FAQ & Collapsed Developer Accordion */
+    .faq-grid {{ display: grid; gap: 10px; }}
     details {{
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 15px 18px;
+      background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 18px; box-shadow: var(--shadow-sm);
     }}
-    summary {{ font-weight: 700; cursor: pointer; font-size: 15px; }}
-    details p {{ margin: 10px 0 0; color: var(--muted); font-size: 14.5px; }}
+    summary {{ font-weight: 700; cursor: pointer; font-size: 15px; color: var(--navy); }}
+    details p {{ margin: 10px 0 0; color: var(--slate); font-size: 14.5px; }}
+    pre {{
+      background: var(--navy); color: #E2E8F0; border-radius: 10px; padding: 14px;
+      overflow-x: auto; font-size: 13px; margin: 12px 0 0;
+    }}
 
     /* Footer */
     footer {{
-      margin-top: 40px; border-top: 1px solid var(--border);
-      padding: 28px 0 44px; color: var(--muted); font-size: 13px;
+      margin-top: 44px; background: var(--white); border-top: 1px solid var(--border);
+      padding: 30px 0 42px; color: var(--muted); font-size: 13px;
     }}
-    .footer-flex {{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }}
-    .footer-links {{ display: flex; flex-wrap: wrap; gap: 16px; }}
-    .footer-links a {{ text-decoration: none; color: #cbd5e1; }}
-    .footer-links a:hover {{ color: var(--accent); }}
+    .footer-flex {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }}
+    .footer-links {{ display: flex; flex-wrap: wrap; gap: 18px; font-weight: 500; }}
+    .footer-links a {{ text-decoration: none; color: var(--slate); }}
+    .footer-links a:hover {{ color: var(--emerald-dark); }}
 
-    @media (max-width: 860px) {{
-      .hero-grid, .grid-4, .pricing-grid {{ grid-template-columns: 1fr; }}
+    @media (max-width: 900px) {{
+      .hero-grid, .steps-grid, .grid-2, .pricing-grid {{ grid-template-columns: 1fr; }}
       .nav-links {{ display: none; }}
     }}
   </style>
@@ -356,216 +418,259 @@ def render_landing_page(
 <body>
   <header>
     <div class="container nav">
-      <a class="brand" href="/get-skill?ref={safe_ref}">
-        <span class="brand-dot">B</span>
-        <span>BellosData <span style="color:#94a3b8;font-weight:500;">MCP</span></span>
+      <a href="/?ref={safe_ref}" style="display:inline-flex;align-items:center;text-decoration:none;">
+        {BELLOSDATA_LOGO_SVG}
       </a>
       <nav class="nav-links">
-        <a href="#proof">Live Proof</a>
-        <a href="#install">30-Second Setup</a>
-        <a href="#tools">Tools</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#checks">What It Checks</a>
         <a href="#pricing">Pricing</a>
-        <a href="/llms.txt">Agent Docs</a>
-        <a class="nav-cta" href="#pricing">Upgrade to Pro</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="#pricing" onclick="trackEvent('cta_click', {{button_id:'nav_start_free'}})">Start Free</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero" id="proof">
+    <section class="hero">
       <div class="hero-grid">
         <div>
-          <div class="pill"><span class="dot"></span> Live Remote MCP · OAuth 2.1 · UK Open Government Licence v3.0</div>
-          <h1>Vet Any UK Company in 5 Seconds Inside Your AI.</h1>
+          <div class="trust-pill"><span class="dot"></span> Official UK Government Data · Works in ChatGPT &amp; Claude · 10 Free Checks/Month</div>
+          <h1>Check if Any UK Company Is Safe to Pay — in 5 Seconds.</h1>
           <p class="lead">
-            Stop manually cross-checking three UK government portals. Download our free <strong>UK Supplier KYB Skill</strong> and connect your AI to live <strong>Companies House</strong>, <strong>The Gazette insolvency notices</strong>, and <strong>FSA Food Hygiene Ratings</strong> with a deterministic 0–100 Risk Score.
+            Don't lose a £5,000 deposit to a supplier facing a hidden winding-up petition. BellosData checks <strong>Companies House</strong>, <strong>The Gazette court notices</strong>, and <strong>Food Hygiene Ratings</strong> together inside ChatGPT, Claude, or Gemini — in plain English, with zero guesswork.
           </p>
 
-          <div class="cta-row">
-            <a class="btn btn-primary" href="/download/skill/free?ref={safe_ref}&amp;client=claude">Download for Claude</a>
-            <a class="btn btn-secondary" href="/download/skill/free?ref={safe_ref}&amp;client=chatgpt">Download for ChatGPT</a>
-            <a class="btn btn-secondary" href="/download/skill/free?ref={safe_ref}&amp;client=gemini">Download for Gemini</a>
+          <!-- Wise-Style Pre-Commitment Live Proof Widget -->
+          <div class="preview-box">
+            <div class="preview-label">
+              Try a real UK company check right now (free, no sign-up)
+              <span>Live official UK feeds</span>
+            </div>
+            <form class="preview-form" onsubmit="runLivePreview(event)">
+              <input id="previewQuery" class="preview-input" type="text" required placeholder="Type any UK company name or number (e.g. Tesco or 00445790)" />
+              <button id="previewBtn" class="btn btn-primary" type="submit">Check Company →</button>
+            </form>
+            <div id="previewResult" class="preview-result" aria-live="polite"></div>
           </div>
 
-          <div class="copy-box">
-            <code id="mcpUrlText">{safe_mcp}</code>
-            <button class="copy-btn" type="button" onclick="copyMcpUrl(this)">Copy MCP URL</button>
-          </div>
           <div class="micro-trust">
-            ✓ {free_limit} free UK company checks every month &nbsp;·&nbsp; ✓ Zero API keys (1-click email OAuth) &nbsp;·&nbsp; ✓ Zero hallucinated math
+            <span>✓ {free_limit} free checks every month</span>
+            <span>✓ No credit card needed</span>
+            <span>✓ Sign in with just your email (no passwords or keys)</span>
           </div>
         </div>
 
-        <aside class="proof-card" aria-label="Example UK Risk Dossier">
+        <aside class="proof-card" aria-label="Real UK Risk Example">
           <div class="proof-head">
-            <span class="proof-title">Why Companies House Alone Fails</span>
-            <span class="badge-crit">CRITICAL · 95 / 100</span>
+            <span class="proof-kicker">The Blind Spot Companies House Misses</span>
+            <span class="badge-crit">DO NOT PAY · 95 / 100</span>
           </div>
-          <div class="company-row">
-            <span class="company-name">UK Construction Subcontractor</span>
-            <span class="company-num">CRN · Live Cross-Join</span>
-          </div>
-          <div class="score-meter">
-            <div class="score-num">95</div>
-            <div class="score-desc">
-              <strong>Hidden Insolvency Detected</strong><br />
-              Companies House still showed <em>Active</em> weeks after High Court winding-up notices hit The Gazette.
+          <div class="compare-grid">
+            <div class="compare-box compare-ch">
+              <strong style="color:#166534;">Companies House Alone</strong>
+              Shows <b>"Active"</b> — looks completely normal at a glance.
+            </div>
+            <div class="compare-box compare-bd">
+              <strong style="color:#991B1B;">BellosData (5 Seconds)</strong>
+              Catches <b>2 High Court Winding-Up Petitions</b> published in The Gazette.
             </div>
           </div>
           <ul class="signal-list">
-            <li><span>Companies House Status</span><span class="tag-ok">Shows "Active"</span></li>
-            <li><span>The Gazette Statutory Feed</span><span class="tag-bad">+55 WINDING_UP_PETITION</span></li>
-            <li><span>Statutory Accounts Filing</span><span class="tag-bad">+20 OVERDUE_ACCOUNTS</span></li>
-            <li><span>Registered Charges &amp; Churn</span><span class="tag-bad">+20 CHARGES + CHURN</span></li>
+            <li><span>High Court Winding-Up Petition (The Gazette)</span><span class="pts-bad">+55 pts</span></li>
+            <li><span>Statutory Accounts Overdue</span><span class="pts-bad">+20 pts</span></li>
+            <li><span>Active Lender Charges &amp; Director Resignations</span><span class="pts-bad">+20 pts</span></li>
           </ul>
-          <div class="verdict">
-            <strong>AI Skill Verdict:</strong> <strong>DO NOT PAY DEPOSIT.</strong> Escalate for formal credit review before onboarding.
+          <div class="verdict-box">
+            <strong>Plain-English Verdict:</strong> Hold your deposit. Ask for full protection or choose an alternative supplier before paying.
           </div>
         </aside>
       </div>
 
-      <div class="trust-strip">
-        <span>🏛️ <strong>Companies House</strong> Official REST API</span>
-        <span>⚖️ <strong>The Gazette</strong> Insolvency Petitions</span>
-        <span>🍽️ <strong>FSA FHRS</strong> Hygiene Entity Matching</span>
-        <span>🧮 <strong>Deterministic 0–100</strong> Server-Side Scoring</span>
+      <div class="trust-bar">
+        <span>🏛️ UK Companies House (Live Official Records)</span>
+        <span>⚖️ The Gazette (High Court Insolvency Notices)</span>
+        <span>🍽️ Food Standards Agency (Hygiene &amp; Closure Warnings)</span>
+        <span>🧮 Transparent 0–100 Safety Score (Zero AI Guesswork)</span>
       </div>
     </section>
 
-    <section id="install">
+    <section id="how-it-works">
       <div class="section-head">
-        <h2>Connect in 30 Seconds (No Coding Required)</h2>
-        <p>Built for UK business owners, credit controllers, landlords, bookkeepers, and AI developers alike.</p>
+        <h2>Add to ChatGPT, Claude, or Gemini in 30 Seconds</h2>
+        <p>Built for UK builders, landlords, bookkeepers, credit controllers, and small business owners — zero coding required.</p>
       </div>
 
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" type="button" onclick="openTab('tab-claude', this)">Claude / ChatGPT (No Code)</button>
-        <button class="tab-btn" type="button" onclick="openTab('tab-gemini', this)">Gemini Gems</button>
-        <button class="tab-btn" type="button" onclick="openTab('tab-cursor', this)">Cursor / Claude Code (JSON)</button>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Copy Your Setup Link</h3>
+          <p>Paste the link below into <strong>Settings → Connectors</strong> inside ChatGPT or Claude.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Sign In With Your Email</h3>
+          <p>Click <strong>Connect</strong> and enter your email. No passwords to remember and no technical keys to copy.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Download Your Free Guide</h3>
+          <p>Attach our 1-page Assistant Guide so your AI always checks all 3 UK registries and gives a clear Go / Caution / Do-Not-Pay answer.</p>
+        </div>
       </div>
 
-      <div id="tab-claude" class="tab-panel active">
-        <strong>Option 1: Hosted OAuth 2.1 — Zero API Tokens to Copy</strong>
-        <ol>
-          <li>Open <strong>Settings → Connectors → Add Custom Connector</strong> in Claude or ChatGPT and paste: <code>{safe_mcp}</code></li>
-          <li>Click <strong>Connect</strong> and sign in with your email via our secure hosted OAuth screen.</li>
-          <li>Click <strong>Download for Claude</strong> (or <strong>ChatGPT</strong>) above and attach <code>uk-supplier-kyb-check-SKILL.md</code> to your Project or Custom Instructions.</li>
-          <li>Ask: <em>"Vet UK company 00445790 and tell me its risk score, active charges, and any Gazette insolvency notices."</em></li>
-        </ol>
-      </div>
-
-      <div id="tab-gemini" class="tab-panel">
-        <strong>Option 2: Gemini Gems Workflow</strong>
-        <ol>
-          <li>Click <strong>Download for Gemini</strong> above to save <code>uk-supplier-kyb-check-SKILL.md</code>.</li>
-          <li>Create a new <strong>Gem</strong> in Gemini and paste the Skill runbook into Instructions.</li>
-          <li>Attach the BellosData MCP endpoint <code>{safe_mcp}</code> and run your first 10 free checks/month.</li>
-        </ol>
-      </div>
-
-      <div id="tab-cursor" class="tab-panel">
-        <strong>Option 3: Developers (Cursor, Claude Code, MCP Clients)</strong>
-        <p style="color:var(--muted);margin:6px 0 0;">Add the stateless 2026-07-28 Streamable HTTP endpoint to your MCP config or install our Agent Plugin <code>plugin.json</code>:</p>
-        <pre><code>{cursor_json}</code></pre>
+      <div class="setup-bar">
+        <div class="copy-box">
+          <code id="mcpUrlText">{safe_mcp}</code>
+          <button class="btn btn-navy" style="padding:8px 13px;font-size:13px;" type="button" onclick="copyMcpUrl(this)">Copy MCP URL</button>
+        </div>
+        <div class="dl-row">
+          <a class="btn btn-primary" href="/download/skill/free?ref={safe_ref}&amp;client=claude" onclick="trackEvent('cta_click', {{button_id:'download_claude'}})">Download for Claude</a>
+          <a class="btn btn-outline" href="/download/skill/free?ref={safe_ref}&amp;client=chatgpt" onclick="trackEvent('cta_click', {{button_id:'download_chatgpt'}})">Download for ChatGPT</a>
+          <a class="btn btn-outline" href="/download/skill/free?ref={safe_ref}&amp;client=gemini" onclick="trackEvent('cta_click', {{button_id:'download_gemini'}})">Download for Gemini</a>
+        </div>
       </div>
     </section>
 
-    <section id="tools">
+    <section id="checks">
       <div class="section-head">
-        <h2>4 Tightly Scoped, Low-Token Statutory Tools</h2>
-        <p>Returns compact ~300-token auditable dossiers with explicit ISO source timestamps instead of 40 KB raw HTML dumps.</p>
+        <h2>4 Instant Safety &amp; Lead Checks — One Plain-English Answer</h2>
+        <p>Every score shows exactly which official UK record triggered it and the exact date checked.</p>
       </div>
-      <div class="grid-4">
-        <div class="card">
-          <div class="card-top">
-            <span class="tool-name">vet_uk_company</span>
-            <span class="tier-free">FREE ({free_limit}/mo) &amp; PRO</span>
+      <div class="grid-2">
+        <div class="feat-card">
+          <div class="feat-top">
+            <span class="feat-title">Instant Single Company Check</span>
+            <span class="tag-free">FREE ({free_limit}/mo) &amp; PRO</span>
           </div>
-          <p>Full KYB, credit-risk, insolvency, charges, director churn &amp; hygiene dossier for a single UK company by CRN or name + postcode.</p>
+          <p>Type any UK company name or number to check filing status, overdue accounts, director exits, lender charges, court insolvency notices, and hygiene warnings.</p>
         </div>
-        <div class="card">
-          <div class="card-top">
-            <span class="tool-name">batch_vet_uk_companies</span>
-            <span class="tier-pro">PRO</span>
+        <div class="feat-card">
+          <div class="feat-top">
+            <span class="feat-title">Check Up to 20 Suppliers at Once</span>
+            <span class="tag-pro">PRO</span>
           </div>
-          <p>Concurrently screens up to <strong>20 UK company numbers</strong> in a single call, ranked highest-risk first for supplier ledger sweeps.</p>
+          <p>Paste a full list of up to 20 UK suppliers, subcontractors, or tenants and get a ranked safety table sorted highest risk first in under 10 seconds.</p>
         </div>
-        <div class="card">
-          <div class="card-top">
-            <span class="tool-name">scan_distressed_smbs</span>
-            <span class="tier-pro">PRO</span>
+        <div class="feat-card">
+          <div class="feat-top">
+            <span class="feat-title">Daily Insolvency &amp; Winding-Up Radar</span>
+            <span class="tag-pro">PRO</span>
           </div>
-          <p>Live radar of recent Gazette winding-up petitions, administrations &amp; liquidations enriched with Companies House SIC, postcode &amp; directors.</p>
+          <p>Scan newly published Gazette winding-up petitions, administrations, and liquidations filtered by UK industry and postcode.</p>
         </div>
-        <div class="card">
-          <div class="card-top">
-            <span class="tool-name">scan_hygiene_compliance_triggers</span>
-            <span class="tier-pro">PRO</span>
+        <div class="feat-card">
+          <div class="feat-top">
+            <span class="feat-title">Food Hygiene Warning Finder</span>
+            <span class="tag-pro">PRO</span>
           </div>
-          <p>Finds UK hospitality, food, retail &amp; care venues with poor FSA ratings (0–2), entity-matched to their owning Limited Company.</p>
+          <p>Spot UK restaurants, takeaways, hotels, and care venues with poor hygiene scores (0–2), matched directly to the owning Limited Company.</p>
         </div>
       </div>
     </section>
 
     <section id="pricing">
       <div class="section-head">
-        <h2>Simple, Transparent Pricing</h2>
-        <p>Start free with zero credit card required. Upgrade to Pro in one click when you need batch screening or live distress &amp; compliance radars.</p>
+        <h2>Simple UK Pricing — Start Free, Cancel in 1 Click</h2>
+        <p>Try free forever with no credit card. Upgrade only when you want unlimited checks, batch screening, or daily insolvency alerts.</p>
       </div>
       <div class="pricing-grid">
         <div class="price-card">
           <div>
-            <span class="tier-free">STARTER</span>
-            <h3 style="margin:10px 0 0;">Free Skill &amp; MCP</h3>
-            <div class="price">$0 <span>/ month</span></div>
-            <ul class="feat-list">
-              <li>{free_limit} full <code>vet_uk_company</code> checks per month</li>
-              <li>Free <code>uk-supplier-kyb-check</code> Agent Skill</li>
-              <li>1-click hosted OAuth 2.1 (zero API keys)</li>
-              <li>Deterministic 0–100 risk score + source timestamps</li>
+            <span class="tag-free">FREE FOREVER</span>
+            <h3 style="margin:10px 0 0;">Starter</h3>
+            <div class="price-line">
+              <span class="price-big">£0</span>
+              <span class="price-per">/ month</span>
+            </div>
+            <div class="trial-note" style="color:var(--muted);">No credit card required</div>
+            <ul class="check-list">
+              <li>{free_limit} full UK company checks every month</li>
+              <li>Works in ChatGPT, Claude &amp; Gemini</li>
+              <li>Companies House + Gazette + Food Hygiene</li>
+              <li>1-click email sign-in (no passwords)</li>
             </ul>
           </div>
-          <a class="btn btn-secondary" style="width:100%;" href="/download/skill/free?ref={safe_ref}&amp;client=claude">Download Free Skill</a>
+          <a class="btn btn-outline" style="width:100%;" href="/download/skill/free?ref={safe_ref}&amp;client=claude" onclick="trackEvent('cta_click', {{button_id:'pricing_free'}})">Start Free — 10 Checks/Mo</a>
         </div>
 
         <div class="price-card featured">
           <div>
-            <span class="tier-pro">MOST POPULAR FOR TEAMS &amp; OPERATORS</span>
+            <span class="tag-free" style="background:#0F2942;color:#6EE7B7;">FOUNDING MEMBER OFFER</span>
             <h3 style="margin:10px 0 0;">BellosData Pro</h3>
-            <div class="price">$29 <span>/ month</span></div>
-            <ul class="feat-list">
-              <li><strong>Unlimited</strong> single UK company KYB checks</li>
-              <li><strong>Batch Screening</strong> up to 20 companies per prompt</li>
-              <li><strong>Live Gazette Insolvency Radar</strong> (filter by SIC &amp; postcode)</li>
-              <li><strong>FSA Hygiene Compliance Leads</strong> matched to Ltd directors</li>
-              <li>Instant auto-activation via Stripe · Cancel anytime</li>
+            <div class="price-line">
+              <span class="price-big">£19</span>
+              <span class="price-strike">£29</span>
+              <span class="price-per">/ month</span>
+            </div>
+            <div class="trial-note">Includes 7-day free trial · Lock £19/mo for life</div>
+            <ul class="check-list">
+              <li><strong>Unlimited</strong> single UK company checks</li>
+              <li><strong>Check 20 suppliers at once</strong> (ranked highest risk first)</li>
+              <li><strong>Daily Insolvency &amp; Winding-Up Radar</strong></li>
+              <li><strong>Food Hygiene Warning Finder</strong> (matched to Ltd owners)</li>
+              <li>Instant Stripe activation · Cancel in 1 click anytime</li>
             </ul>
           </div>
-          <a class="btn btn-pro" href="{safe_upgrade}" target="_blank" rel="noopener">Upgrade to BellosData Pro — $29/mo →</a>
+          <a class="btn btn-primary" style="width:100%;" href="{safe_upgrade}" target="_blank" rel="noopener" onclick="trackEvent('cta_click', {{button_id:'start_pro_trial'}})">Upgrade to BellosData Pro (7-Day Free Trial) →</a>
         </div>
+
+        <div class="price-card">
+          <div>
+            <span class="tag-pro">UK + US EXPANSION</span>
+            <h3 style="margin:10px 0 0;">Team &amp; Global</h3>
+            <div class="price-line">
+              <span class="price-big">£49</span>
+              <span class="price-per">/ month</span>
+            </div>
+            <div class="trial-note" style="color:var(--muted);">Coming soon — early access</div>
+            <ul class="check-list">
+              <li>Everything in BellosData Pro (UK)</li>
+              <li><strong>US Contractor Risk</strong> (EPA ECHO + Federal Awards + OSHA)</li>
+              <li>Multi-seat access for finance &amp; ops teams</li>
+              <li>Priority email support &amp; custom alerts</li>
+            </ul>
+          </div>
+          <a class="btn btn-outline" style="width:100%;" href="mailto:timi@bellosdata.co.uk?subject=BellosData%20Team%20%26%20US%2BUK%20Early%20Access" onclick="trackEvent('cta_click', {{button_id:'join_team_waitlist'}})">Join Early Access Waitlist</a>
+        </div>
+      </div>
+      <div class="anchor-note">
+        Compare to Creditsafe or Red Flag Alert (£500–£2,000+/year with sales calls and annual lock-ins). One avoided bad debt pays for 20+ years of BellosData Pro.
       </div>
     </section>
 
     <section id="faq">
       <div class="section-head">
-        <h2>Frequently Asked Questions</h2>
+        <h2>Common Questions</h2>
       </div>
       <div class="faq-grid">
         <details open>
-          <summary>How is this different from checking Companies House manually?</summary>
-          <p>Companies House often continues listing a company as <em>Active</em> days or weeks after a High Court winding-up petition is published in The Gazette. BellosData cross-joins Companies House, The Gazette, and FSA Hygiene Ratings in one 5-second call with conservative name + postcode entity matching.</p>
+          <summary>Why isn't checking Companies House alone enough?</summary>
+          <p>Companies House often continues listing a business as <em>Active</em> days or weeks after a High Court winding-up petition has been published in The Gazette. Checking all three official UK records together catches distress early—before you send a deposit or grant 30-day credit.</p>
         </details>
         <details>
-          <summary>Do I need to be a developer or manage API keys?</summary>
-          <p>No. Non-technical users connect via hosted browser OAuth 2.1 inside Claude or ChatGPT Connectors with just an email address—no raw API tokens to copy or rotate.</p>
+          <summary>Do I need any technical knowledge to connect this to ChatGPT or Claude?</summary>
+          <p>None at all. You copy one link, enter your email address, and download our 1-page guide. There are no API keys, no coding, and no complex setup.</p>
         </details>
         <details>
-          <summary>How does Pro activation work after checkout?</summary>
-          <p>Use the same email at Stripe Checkout that you sign into BellosData OAuth with. Our HMAC-verified Stripe webhook automatically upgrades your account to Pro in real time—no support tickets or waiting.</p>
+          <summary>How does the 7-day free trial and cancellation work?</summary>
+          <p>Enter the same email at Stripe Checkout that you use to connect BellosData. Your account upgrades to Pro automatically in seconds, and you can cancel in 1 click anytime via Stripe with zero awkward emails or phone calls.</p>
         </details>
         <details>
-          <summary>Is BellosData a regulated credit reference agency?</summary>
-          <p>No. BellosData is a B2B software and data-workflow platform that structures official UK public-sector open data (licensed under Open Government Licence v3.0) for automated research. Always perform independent legal or financial diligence for binding credit decisions.</p>
+          <summary>Is BellosData a credit reference agency?</summary>
+          <p>No. BellosData is an informational B2B software tool that brings official UK public-sector records (licensed under the Open Government Licence v3.0) into one clear summary for faster research. Always perform independent legal or credit diligence for binding commitments.</p>
+        </details>
+
+        <!-- Cleanly tucked away for engineers & AI crawlers so humans stay jargon-free -->
+        <details ontoggle="if(this.open) trackEvent('cta_click', {{button_id:'open_dev_tab'}})">
+          <summary>For Developers &amp; AI Agents (MCP Endpoint, OAuth 2.1, Cursor JSON &amp; Registry)</summary>
+          <p>
+            <strong>Stateless Streamable HTTP MCP Endpoint (Spec 2026-07-28):</strong> <code>{safe_mcp}</code><br />
+            <strong>Official MCP Registry ID:</strong> <code>io.github.bellosdata/uk-smb-risk-mcp</code> ·
+            <strong>GitHub:</strong> <a href="https://github.com/bellosdata/uk-smb-risk-mcp" target="_blank" rel="noopener">bellosdata/uk-smb-risk-mcp</a> ·
+            <strong>Machine Docs:</strong> <a href="/llms.txt">/llms.txt</a> · <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>
+          </p>
+          <pre><code>{cursor_json}</code></pre>
         </details>
       </div>
     </section>
@@ -574,58 +679,124 @@ def render_landing_page(
   <footer>
     <div class="container footer-flex">
       <div>
-        <strong>BellosData</strong> · UK Business Risk, Insolvency &amp; Compliance MCP (v{escape(__version__)})<br />
-        Contains public sector information licensed under the <strong>Open Government Licence v3.0</strong> (Companies House, The Gazette, Food Standards Agency).
+        <div style="margin-bottom:6px;">{BELLOSDATA_LOGO_SVG}</div>
+        Contains UK public sector information licensed under the <strong>Open Government Licence v3.0</strong> (Companies House, The Gazette, Food Standards Agency).
       </div>
       <div class="footer-links">
-        <a href="/llms.txt">/llms.txt</a>
-        <a href="/.well-known/mcp.json">mcp.json</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
+        {portal_link_html}
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/llms.txt">Agent Docs</a>
         <a href="mailto:timi@bellosdata.co.uk">Support</a>
       </div>
     </div>
   </footer>
 
   <script>
+    var BD_REF = "{safe_ref}";
+    var BD_VARIANT = "{safe_variant}";
+    var BD_PARAMS = new URLSearchParams(window.location.search);
+
+    function trackEvent(name, extra) {{
+      try {{
+        var payload = Object.assign({{
+          event_name: name,
+          path: window.location.pathname,
+          source_ref: BD_PARAMS.get('ref') || BD_PARAMS.get('utm_source') || BD_REF || 'direct',
+          utm_medium: BD_PARAMS.get('utm_medium') || null,
+          utm_campaign: BD_PARAMS.get('utm_campaign') || null,
+          experiment_variant: BD_VARIANT
+        }}, extra || {{}});
+        var blob = new Blob([JSON.stringify(payload)], {{ type: 'application/json' }});
+        if (navigator.sendBeacon) {{
+          navigator.sendBeacon('/t', blob);
+        }} else {{
+          fetch('/t', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(payload), keepalive: true }});
+        }}
+      }} catch (e) {{}}
+    }}
+
     function copyMcpUrl(btn) {{
       var text = document.getElementById('mcpUrlText').textContent.trim();
       navigator.clipboard.writeText(text).then(function() {{
         var prev = btn.textContent;
         btn.textContent = 'Copied ✓';
+        trackEvent('cta_click', {{ button_id: 'copy_setup_link' }});
         setTimeout(function() {{ btn.textContent = prev; }}, 1800);
       }});
     }}
-    function openTab(panelId, btn) {{
-      document.querySelectorAll('.tab-panel').forEach(function(p) {{ p.classList.remove('active'); }});
-      document.querySelectorAll('.tab-btn').forEach(function(b) {{ b.classList.remove('active'); }});
-      document.getElementById(panelId).classList.add('active');
-      btn.classList.add('active');
+
+    async function runLivePreview(ev) {{
+      ev.preventDefault();
+      var q = document.getElementById('previewQuery').value.trim();
+      if (!q) return;
+      var btn = document.getElementById('previewBtn');
+      var box = document.getElementById('previewResult');
+      btn.disabled = true;
+      btn.textContent = 'Checking UK records...';
+      box.className = 'preview-result show';
+      box.innerHTML = '<div style="color:#475569;font-size:14px;">Checking official Companies House, Gazette &amp; Food Hygiene records...</div>';
+      try {{
+        var resp = await fetch('/api/preview-check', {{
+          method: 'POST',
+          headers: {{ 'Content-Type': 'application/json' }},
+          body: JSON.stringify({{ query: q, source_ref: BD_REF, experiment_variant: BD_VARIANT }})
+        }});
+        var data = await resp.json();
+        if (!resp.ok) {{
+          box.innerHTML = '<div style="color:#991B1B;font-size:14px;font-weight:600;">' + (data.detail || 'Could not run check right now.') + '</div>'
+            + '<div style="margin-top:8px;"><a class="res-cta" href="#how-it-works">Connect free inside ChatGPT or Claude for {free_limit} checks/month →</a></div>';
+        }} else {{
+          var pillClass = data.risk_band === 'LOW' ? 'pill-low' : (data.risk_band === 'MODERATE' ? 'pill-mod' : 'pill-high');
+          var flagsHtml = (data.plain_reasons && data.plain_reasons.length)
+            ? '<div><strong>Findings:</strong> ' + data.plain_reasons.join(' · ') + '</div>'
+            : '<div><strong>Findings:</strong> No overdue accounts, court petitions, or severe warnings found.</div>';
+          box.innerHTML = '<div class="res-top"><span class="res-company">' + data.company_name + ' (' + data.company_number + ')</span>'
+            + '<span class="res-pill ' + pillClass + '">' + data.risk_band + ' · ' + data.risk_score + '/100</span></div>'
+            + '<div class="res-meta">'
+            + '<div><strong>Companies House Status:</strong> ' + data.company_status + ' &nbsp;|&nbsp; <strong>Active Charges:</strong> ' + data.active_charges + '</div>'
+            + flagsHtml
+            + '<div><strong>Verdict:</strong> ' + data.plain_verdict + '</div>'
+            + '</div>'
+            + '<a class="res-cta" href="#how-it-works" onclick="trackEvent(\\'cta_click\\', {{button_id:\\'post_preview_connect\\'}})">Want {free_limit} free checks/month inside ChatGPT or Claude? Set up in 30 seconds ↓</a>';
+        }}
+      }} catch (err) {{
+        box.innerHTML = '<div style="color:#991B1B;font-size:14px;">Connection hiccup — please try again in a second.</div>';
+      }} finally {{
+        btn.disabled = false;
+        btn.textContent = 'Check Company →';
+      }}
     }}
+
+    window.addEventListener('DOMContentLoaded', function() {{
+      trackEvent('page_view');
+    }});
   </script>
 </body>
 </html>"""
 
 
 def render_legal_page(*, title: str, heading: str, body_html: str) -> str:
-    """Render clean Privacy Policy or Terms of Service pages for Stripe & B2B buyer trust."""
+    """Render clean Light-Mode Privacy Policy or Terms of Service pages matching BellosData brand."""
     return f"""<!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{escape(title)} — BellosData</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
-    body {{ font-family: system-ui, -apple-system, sans-serif; background: #070b14; color: #e2e8f0; margin: 0; padding: 36px 20px; line-height: 1.65; }}
-    .wrap {{ max-width: 760px; margin: 0 auto; background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 32px; }}
-    h1 {{ margin-top: 0; color: #f8fafc; }}
-    h2 {{ color: #f8fafc; font-size: 18px; margin-top: 24px; }}
-    a {{ color: #38bdf8; }}
+    body {{ font-family: Inter, system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #334155; margin: 0; padding: 36px 20px; line-height: 1.65; }}
+    .wrap {{ max-width: 760px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 32px; box-shadow: 0 4px 20px rgba(15,41,66,0.05); }}
+    h1, h2 {{ color: #0F2942; }}
+    h1 {{ margin-top: 8px; }}
+    h2 {{ font-size: 18px; margin-top: 24px; }}
+    a {{ color: #059669; font-weight: 600; }}
   </style>
 </head>
 <body>
   <div class="wrap">
-    <p><a href="/get-skill">← Back to BellosData MCP</a></p>
+    <p><a href="/">← Back to BellosData</a></p>
     <h1>{escape(heading)}</h1>
     {body_html}
   </div>

@@ -25,12 +25,14 @@ class Settings(BaseSettings):
 
     # Hosting & billing modes
     enable_apify_billing: bool = True
-    public_base_url: str = "https://mcp.bellosdata.com"
-    upgrade_checkout_url: str = "https://bellosdata.com/upgrade/uk-smb-risk"
+    public_base_url: str = "https://mcp.bellosdata.co.uk"
+    upgrade_checkout_url: str = "https://buy.stripe.com/aFaeVd1necFY9wu4Mt0Ny01"
+    customer_portal_url: str = "https://billing.stripe.com/p/login/eVqcN57LCcFY386gvb0Ny00"  # Stripe Customer Portal self-serve cancel URL
 
     # Freemium tier enforcement, MoR webhooks & telemetry (Direct Self-Serve + Social Funnel Mode)
     enforce_freemium_gates: bool = True
     free_monthly_vet_limit: int = 10
+    live_preview_daily_limit: int = 2  # Wise-style homepage live preview checks per IP per UTC day
     pro_api_tokens: str = ""  # Comma-separated static Pro bearer tokens (for admin provisioning)
     lemonsqueezy_webhook_secret: str = ""
     paddle_webhook_secret: str = ""
@@ -39,6 +41,13 @@ class Settings(BaseSettings):
     storage_backend: str = "sqlite"  # "sqlite" (local dev/tests) or "firestore" (persistent Cloud Run)
     firestore_project_id: str = ""  # Optional override; defaults to GCP runtime project (ADC)
     telemetry_db_path: str = "data/telemetry.db"
+
+    # First-Party Privacy-Safe BigQuery Medallion Lakehouse ($0/mo Always Free Tier)
+    enable_bigquery_analytics: bool = False  # Enabled on Cloud Run via ENABLE_BIGQUERY_ANALYTICS=true
+    bigquery_project_id: str = ""
+    bigquery_bronze_dataset: str = "bellosdata_bronze"
+    analytics_hash_salt: str = "bellosdata-v2-privacy-salt"
+    default_experiment_variant: str = "v2_light_gbp19_livepreview"
 
     host: str = "0.0.0.0"
     port: int = 8000

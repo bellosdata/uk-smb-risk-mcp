@@ -211,7 +211,7 @@ def test_geo_and_agent_discovery_endpoints(tmp_path):
         # Browser hitting root `/` gets full SaaS landing page; API clients still get JSON
         root_html = client.get("/", headers={"Accept": "text/html,application/xhtml+xml"})
         assert root_html.status_code == 200
-        assert "Vet Any UK Company in 5 Seconds Inside Your AI" in root_html.text
+        assert "Check if Any UK Company Is Safe to Pay" in root_html.text
 
         root_json = client.get("/", headers={"Accept": "application/json"})
         assert root_json.status_code == 200

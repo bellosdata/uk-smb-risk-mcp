@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 48" width="260" height="48" fill="none" role="img" aria-label="BellosData">
+  <rect x="2" y="4" width="40" height="40" rx="10" fill="#163859" stroke="#10B981" stroke-width="1.5"/>
+  <path d="M22 10L33.5 14.8V23.6C33.5 31 28.6 36.4 22 38.5C15.4 36.4 10.5 31 10.5 23.6V14.8L22 10Z" fill="#0F2942" stroke="#10B981" stroke-width="1.6"/>
+  <rect x="15.5" y="25.5" width="3.5" height="7" rx="1" fill="#F8FAFC"/>
+  <rect x="20.25" y="21" width="3.5" height="11.5" rx="1" fill="#34D399"/>
+  <rect x="25" y="16.5" width="3.5" height="16" rx="1" fill="#10B981"/>
+  <text x="54" y="31" font-family="'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif" font-size="25" font-weight="800" letter-spacing="-0.6" fill="#FFFFFF">Bellos<tspan fill="#34D399">Data</tspan></text>
+</svg>

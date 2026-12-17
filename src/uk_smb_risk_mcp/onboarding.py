@@ -1,25 +1,84 @@
 """Non-technical onboarding UI, hosted OAuth 2.1 + PKCE routes, and tracked Skill download endpoints."""
 
+from datetime import datetime, timezone
 from html import escape
 import json
 from pathlib import Path
+import re
+import time
+from typing import Any
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Form, Header, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi import APIRouter, BackgroundTasks, Form, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from pydantic import BaseModel
 
 from uk_smb_risk_mcp import __version__
+from uk_smb_risk_mcp.analytics import (
+    LakehouseAnalyticsSink,
+    detect_device_type,
+    extract_referrer_domain,
+)
 from uk_smb_risk_mcp.config import get_settings
-from uk_smb_risk_mcp.landing import render_landing_page, render_legal_page
+from uk_smb_risk_mcp.landing import BELLOSDATA_LOGO_SVG, render_landing_page, render_legal_page
+from uk_smb_risk_mcp.service import UkSmbRiskService
 from uk_smb_risk_mcp.tiers import FirestoreTierStore, TelemetryAndTierStore
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _FREE_SKILL_PATH = _PROJECT_ROOT / "skills" / "uk-supplier-kyb-check" / "SKILL.md"
+_BRAND_DIR = _PROJECT_ROOT / "assets" / "brand"
+_UK_CRN_RE = re.compile(r"^(?:[A-Z]{2}\d{6}|\d{7,8})$", re.IGNORECASE)
+
+_PLAIN_FLAG_MAP = {
+    "WINDING_UP_PETITION": "High Court winding-up petition found in The Gazette",
+    "INSOLVENCY_NOTICE": "Active corporate insolvency notice in The Gazette",
+    "ADVERSE_COMPANY_STATUS": "Company status is not active (liquidation, administration, or dissolved)",
+    "OVERDUE_ACCOUNTS": "Annual accounts are overdue at Companies House",
+    "OVERDUE_CONFIRMATION_STATEMENT": "Confirmation statement is overdue",
+    "RECENT_CHARGE_REGISTERED": "Outstanding lender charge / debenture registered",
+    "ACTIVE_CHARGES": "Active lender charges registered against the company",
+    "HIGH_DIRECTOR_CHURN": "Multiple director resignations in the last 12 months",
+    "LOW_HYGIENE_RATING_SEVERE": "Severe food hygiene warning (rating 0 or 1 out of 5)",
+    "LOW_HYGIENE_RATING": "Low food hygiene rating (2 out of 5)",
+}
 
 
-def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) -> APIRouter:
-    """Create routes enabling zero-token non-technical OAuth connect + tracked Skill downloads."""
+class TrackEventPayload(BaseModel):
+    event_name: str
+    path: str = "/"
+    source_ref: str = "direct"
+    utm_medium: str | None = None
+    utm_campaign: str | None = None
+    button_id: str | None = None
+    ai_client: str | None = None
+    experiment_variant: str | None = None
+
+
+class PreviewCheckPayload(BaseModel):
+    query: str
+    source_ref: str = "direct"
+    experiment_variant: str | None = None
+
+
+def create_onboarding_router(
+    store: TelemetryAndTierStore | FirestoreTierStore,
+    service: UkSmbRiskService | None = None,
+    analytics: LakehouseAnalyticsSink | None = None,
+) -> APIRouter:
+    """Create routes enabling zero-token non-technical OAuth connect, live preview, brand assets & tracking."""
     router = APIRouter()
+    preview_quota: dict[tuple[str, str], int] = {}
+
+    def _client_ip(request: Request) -> str:
+        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+        if fwd:
+            return fwd
+        return request.client.host if request.client else "unknown"
+
+    def _session_seed(request: Request) -> str:
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        ua = request.headers.get("user-agent", "")
+        return f"{_client_ip(request)}|{ua}|{day}"
 
     # --- 1. OAuth 2.1 Discovery Metadata (RFC 9728 + RFC 8414 for Claude & ChatGPT Connectors) ---
 
@@ -51,6 +110,8 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
 
     @router.get("/authorize", response_class=HTMLResponse)
     async def authorize_page(
+        request: Request,
+        background_tasks: BackgroundTasks,
         redirect_uri: str = Query(...),
         state: str = Query(default=""),
         client_id: str = Query(default="ai-client"),
@@ -58,27 +119,42 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
         code_challenge_method: str = Query(default="S256"),
         ref: str = Query(default="oauth_connector"),
     ):
+        if analytics is not None:
+            background_tasks.add_task(
+                analytics.track_web_event,
+                event_name="oauth_started",
+                path="/authorize",
+                source_ref=ref,
+                device_type=detect_device_type(request.headers.get("user-agent")),
+                ai_client=client_id,
+                session_seed=_session_seed(request),
+            )
         html = f"""<!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Connect BellosData UK Business Risk</title>
+  <title>Connect BellosData to Your AI</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
-    body {{ font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; }}
-    .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 28px; max-width: 420px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }}
-    h1 {{ margin: 0 0 8px; font-size: 1.35rem; }}
-    p {{ color: #cbd5e1; font-size: 0.95rem; line-height: 1.5; }}
-    label {{ display: block; font-size: 0.85rem; margin: 16px 0 6px; color: #e2e8f0; }}
-    input[type=email] {{ width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 1rem; }}
-    button {{ width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; font-size: 1rem; cursor: pointer; }}
-    .note {{ font-size: 0.8rem; color: #94a3b8; margin-top: 12px; }}
+    body {{ font-family: Inter, system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F2942; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; }}
+    .card {{ background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 30px; max-width: 430px; width: 100%; box-shadow: 0 12px 34px rgba(15,41,66,0.08); }}
+    .logo {{ margin-bottom: 16px; }}
+    h1 {{ margin: 0 0 8px; font-size: 1.35rem; color: #0F2942; }}
+    p {{ color: #475569; font-size: 0.95rem; line-height: 1.55; margin-top: 0; }}
+    label {{ display: block; font-size: 0.85rem; font-weight: 600; margin: 16px 0 6px; color: #0F2942; }}
+    input[type=email] {{ width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #0F2942; font-size: 1rem; }}
+    input[type=email]:focus {{ outline: none; border-color: #10B981; background: #FFFFFF; }}
+    button {{ width: 100%; margin-top: 16px; padding: 13px; border: 0; border-radius: 10px; background: #10B981; color: #FFFFFF; font-weight: 700; font-size: 1rem; cursor: pointer; }}
+    button:hover {{ background: #059669; }}
+    .note {{ font-size: 0.82rem; color: #64748B; margin-top: 14px; margin-bottom: 0; }}
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Connect BellosData to Your AI</h1>
-    <p>Includes <strong>10 free UK company risk checks every month</strong> across Companies House, The Gazette, and FSA Food Hygiene Ratings. No API keys to copy.</p>
+    <div class="logo">{BELLOSDATA_LOGO_SVG}</div>
+    <h1>Connect BellosData in 1 Click</h1>
+    <p>Includes <strong>10 free UK company safety checks every month</strong> across Companies House, The Gazette court notices, and Food Hygiene Ratings. No passwords or technical keys needed.</p>
     <form method="post" action="/authorize">
       <input type="hidden" name="redirect_uri" value="{escape(redirect_uri)}" />
       <input type="hidden" name="state" value="{escape(state)}" />
@@ -86,11 +162,11 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
       <input type="hidden" name="code_challenge" value="{escape(code_challenge)}" />
       <input type="hidden" name="code_challenge_method" value="{escape(code_challenge_method)}" />
       <input type="hidden" name="ref" value="{escape(ref)}" />
-      <label for="email">Work or personal email</label>
+      <label for="email">Your work or personal email</label>
       <input id="email" name="email" type="email" required placeholder="you@company.co.uk" />
-      <button type="submit">Approve &amp; Connect Automatically</button>
+      <button type="submit">Approve &amp; Connect Automatically →</button>
     </form>
-    <p class="note">Your AI client receives a secure background token automatically. Upgrade to Pro anytime for batch vetting &amp; live distress scans.</p>
+    <p class="note">No credit card required. Use the same email if you ever start a 7-day free Pro trial (£19/month) so your account upgrades automatically.</p>
   </div>
 </body>
 </html>"""
@@ -98,6 +174,8 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
 
     @router.post("/authorize")
     async def authorize_submit(
+        request: Request,
+        background_tasks: BackgroundTasks,
         email: str = Form(...),
         redirect_uri: str = Form(...),
         state: str = Form(default=""),
@@ -114,6 +192,17 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
             code_challenge=code_challenge or None,
             code_challenge_method=code_challenge_method or None,
         )
+        if analytics is not None:
+            background_tasks.add_task(
+                analytics.track_web_event,
+                event_name="oauth_completed",
+                path="/authorize",
+                source_ref=ref,
+                device_type=detect_device_type(request.headers.get("user-agent")),
+                ai_client=client_id,
+                session_seed=_session_seed(request),
+                user_id=user_id,
+            )
         params = {"code": code}
         if state:
             params["state"] = state
@@ -159,7 +248,140 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
             }
         )
 
-    # --- 3. Social Media Funnel: Non-Technical Skill Landing & Tracked Download ---
+    # --- 3. Brand Assets, Landing Page, Live Preview & Cookieless Lakehouse Tracking ---
+
+    @router.get("/favicon.svg")
+    async def favicon_svg():
+        icon_path = _BRAND_DIR / "bellosdata-icon.svg"
+        if icon_path.exists():
+            return Response(content=icon_path.read_text(encoding="utf-8"), media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="Favicon not found.")
+
+    @router.get("/brand/logo.svg")
+    async def brand_logo_svg():
+        logo_path = _BRAND_DIR / "bellosdata-logo-navy.svg"
+        if logo_path.exists():
+            return Response(content=logo_path.read_text(encoding="utf-8"), media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="Brand logo not found.")
+
+    @router.get("/brand/icon.jpg")
+    async def brand_icon_jpg():
+        jpg_path = _BRAND_DIR / "bellosdata-icon.jpg"
+        if jpg_path.exists():
+            return FileResponse(jpg_path, media_type="image/jpeg")
+        raise HTTPException(status_code=404, detail="Brand icon not found.")
+
+    @router.post("/t", status_code=202)
+    async def track_web_beacon(
+        payload: TrackEventPayload,
+        request: Request,
+        background_tasks: BackgroundTasks,
+    ):
+        """Privacy-safe, cookieless first-party web funnel event beacon -> BigQuery Bronze."""
+        if analytics is not None:
+            background_tasks.add_task(
+                analytics.track_web_event,
+                event_name=payload.event_name,
+                path=payload.path,
+                source_ref=payload.source_ref,
+                utm_medium=payload.utm_medium,
+                utm_campaign=payload.utm_campaign,
+                referrer_domain=extract_referrer_domain(request.headers.get("referer")),
+                device_type=detect_device_type(request.headers.get("user-agent")),
+                ai_client=payload.ai_client,
+                button_id=payload.button_id,
+                experiment_variant=payload.experiment_variant,
+                session_seed=_session_seed(request),
+            )
+        return {"ok": True}
+
+    @router.post("/api/preview-check")
+    async def live_preview_check(
+        payload: PreviewCheckPayload,
+        request: Request,
+        background_tasks: BackgroundTasks,
+    ):
+        """Wise-style pre-commitment live UK company safety check (rate-limited per IP/day)."""
+        cfg = get_settings()
+        query = payload.query.strip()
+        if len(query) < 2 or len(query) > 120:
+            raise HTTPException(status_code=400, detail="Please enter a UK company name or 8-digit company number.")
+
+        ip = _client_ip(request)
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        bucket = (ip, day)
+        used = preview_quota.get(bucket, 0)
+        if used >= cfg.live_preview_daily_limit:
+            if analytics is not None:
+                background_tasks.add_task(
+                    analytics.track_web_event,
+                    event_name="live_preview_run",
+                    path="/api/preview-check",
+                    source_ref=payload.source_ref,
+                    device_type=detect_device_type(request.headers.get("user-agent")),
+                    experiment_variant=payload.experiment_variant,
+                    session_seed=_session_seed(request),
+                    metadata={"rate_limited": True},
+                )
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    f"You've used your {cfg.live_preview_daily_limit} instant homepage previews for today. "
+                    f"Connect BellosData free inside ChatGPT or Claude for {cfg.free_monthly_vet_limit} checks/month!"
+                ),
+            )
+
+        if service is None:
+            raise HTTPException(status_code=503, detail="Live lookup service unavailable.")
+
+        preview_quota[bucket] = used + 1
+        started = time.perf_counter()
+        compact = query.replace(" ", "").upper()
+        try:
+            if _UK_CRN_RE.match(compact):
+                dossier = await service.vet_uk_company(company_number=compact)
+            else:
+                dossier = await service.vet_uk_company(company_name=query)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Could not reach UK Companies House right now. Please try again.") from exc
+
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        plain_reasons = [_PLAIN_FLAG_MAP.get(f, f.replace("_", " ").title()) for f in dossier.trigger_flags]
+        if dossier.risk_band == "CRITICAL":
+            plain_verdict = "DO NOT PAY — severe insolvency or statutory risk detected. Verify legally before paying."
+        elif dossier.risk_band == "HIGH":
+            plain_verdict = "High risk — hold deposits and request upfront security or credit review."
+        elif dossier.risk_band == "MODERATE":
+            plain_verdict = "Caution — some warning signals found. Check overdue accounts or charges before granting credit."
+        else:
+            plain_verdict = "Low observed risk — active on Companies House with no severe insolvency warnings detected."
+
+        if analytics is not None:
+            background_tasks.add_task(
+                analytics.track_web_event,
+                event_name="live_preview_run",
+                path="/api/preview-check",
+                source_ref=payload.source_ref,
+                device_type=detect_device_type(request.headers.get("user-agent")),
+                experiment_variant=payload.experiment_variant,
+                session_seed=_session_seed(request),
+                latency_ms=elapsed_ms,
+                metadata={"risk_band": dossier.risk_band, "risk_score": dossier.risk_score},
+            )
+
+        return {
+            "company_name": dossier.company_name,
+            "company_number": dossier.company_number,
+            "company_status": (dossier.company_status or "unknown").replace("-", " ").title(),
+            "risk_score": dossier.risk_score,
+            "risk_band": dossier.risk_band,
+            "active_charges": dossier.outstanding_charges_count,
+            "plain_reasons": plain_reasons,
+            "plain_verdict": plain_verdict,
+            "checked_at_utc": dossier.checked_at_utc,
+        }
 
     @router.get("/get-skill", response_class=HTMLResponse)
     async def get_skill_landing(ref: str = Query(default="direct")):
@@ -170,6 +392,8 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
                 upgrade_checkout_url=cfg.upgrade_checkout_url,
                 ref=ref,
                 free_limit=cfg.free_monthly_vet_limit,
+                experiment_variant=cfg.default_experiment_variant,
+                customer_portal_url=cfg.customer_portal_url,
             )
         )
 
@@ -178,11 +402,11 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
         body = """
         <p><strong>Effective Date:</strong> December 2026 · <strong>Controller:</strong> BellosData</p>
         <h2>1. What We Collect</h2>
-        <p>When you connect via hosted OAuth 2.1 or upgrade to BellosData Pro, we store only your email address, subscription tier (Free or Pro), monthly tool-usage quota count, and anonymous referral/client download counts (e.g., Claude vs. ChatGPT) in Google Cloud Firestore (London, <code>europe-west2</code>).</p>
+        <p>When you connect via email or upgrade to BellosData Pro, we store only your email address, subscription tier (Free or Pro), monthly check count, and privacy-safe anonymized funnel analytics (salted session hashes with zero cross-site ad cookies) inside Google Cloud (EU/London).</p>
         <h2>2. Payments</h2>
         <p>All subscriptions and payment card details are processed exclusively by <strong>Stripe</strong>. BellosData never sees, collects, or stores payment card numbers.</p>
         <h2>3. Public Government Open Data</h2>
-        <p>Business risk dossiers are assembled in real time from official UK Open Government Licence v3.0 public registries (Companies House, The Gazette, and Food Standards Agency FHRS).</p>
+        <p>Company safety reports are assembled in real time from official UK Open Government Licence v3.0 public registries (Companies House, The Gazette, and Food Standards Agency).</p>
         <h2>4. Deletion &amp; Contact</h2>
         <p>Email <a href="mailto:timi@bellosdata.co.uk">timi@bellosdata.co.uk</a> anytime to request account or data deletion under UK GDPR.</p>
         """
@@ -193,11 +417,11 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
         body = """
         <p><strong>Effective Date:</strong> December 2026 · <strong>Provider:</strong> BellosData</p>
         <h2>1. Informational Software Service</h2>
-        <p>BellosData provides B2B software APIs, Model Context Protocol (MCP) tools, and AI Skills that structure publicly available UK government open data (Companies House, The Gazette, and Food Standards Agency FHRS) into automated research workflows.</p>
+        <p>BellosData provides B2B software tools and AI assistants that organize publicly available UK government open data (Companies House, The Gazette, and Food Standards Agency) into plain-English research summaries.</p>
         <h2>2. Not a Credit Reference Agency or Legal Advice</h2>
-        <p>Risk scores (0–100) and trigger flags are deterministic informational summaries of public statutory records. BellosData is not a regulated credit reference agency and does not provide legal, financial, or underwriting advice. You remain responsible for independent due diligence before entering into commercial or credit commitments.</p>
-        <h2>3. Subscriptions &amp; Cancellation</h2>
-        <p>Free tier accounts include 10 <code>vet_uk_company</code> checks per calendar month. BellosData Pro ($29 USD/month) unlocks batch screening and live insolvency/hygiene radars and may be cancelled anytime via Stripe before the next billing period.</p>
+        <p>Safety scores (0–100) and findings are informational summaries of public statutory records. BellosData is not a regulated credit reference agency and does not provide legal, financial, or underwriting advice. You remain responsible for independent due diligence before entering into commercial or credit commitments.</p>
+        <h2>3. Subscriptions, Free Trial &amp; 1-Click Cancellation</h2>
+        <p>Free accounts include 10 single UK company checks per calendar month with no card required. BellosData Pro (£19/month Founding Launch Price, including a 7-day free trial) unlocks unlimited single checks, batch screening, and insolvency/hygiene alerts and may be cancelled in 1 click anytime via Stripe before the next billing period.</p>
         <h2>4. Data Attribution</h2>
         <p>Contains public sector information licensed under the UK Open Government Licence v3.0. Contact: <a href="mailto:timi@bellosdata.co.uk">timi@bellosdata.co.uk</a>.</p>
         """
@@ -205,6 +429,8 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
 
     @router.get("/download/skill/free")
     async def download_free_skill(
+        request: Request,
+        background_tasks: BackgroundTasks,
         ref: str = Query(default="direct"),
         client: str = Query(default="unknown"),
     ):
@@ -214,6 +440,16 @@ def create_onboarding_router(store: TelemetryAndTierStore | FirestoreTierStore) 
             source_ref=ref,
             ai_client=client,
         )
+        if analytics is not None:
+            background_tasks.add_task(
+                analytics.track_web_event,
+                event_name="skill_download",
+                path="/download/skill/free",
+                source_ref=ref,
+                device_type=detect_device_type(request.headers.get("user-agent")),
+                ai_client=client,
+                session_seed=_session_seed(request),
+            )
         if not _FREE_SKILL_PATH.exists():
             raise HTTPException(status_code=404, detail="Skill file not found.")
         content = _FREE_SKILL_PATH.read_text(encoding="utf-8")

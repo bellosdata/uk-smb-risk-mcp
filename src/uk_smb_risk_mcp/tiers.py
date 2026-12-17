@@ -672,13 +672,14 @@ def check_freemium_gate(
             "tool_requested": tool_name,
             "current_tier": "free",
             "message": (
-                f"'{tool_name}' is included in BellosData Pro ($29/month), which unlocks batch "
-                "screening (up to 20 companies), live Gazette insolvency scans, and FSA hygiene compliance leads."
+                "This feature is part of BellosData Pro (7-day free trial, then £19/month Founding Launch Price — "
+                "cancel in 1 click anytime). Pro unlocks checking up to 20 suppliers at once, daily insolvency & "
+                "winding-up alerts, and the food hygiene warning finder."
             ),
             "upgrade_url": f"{cfg.upgrade_checkout_url}?ref=mcp_pro_feature&tool={tool_name}",
             "action_required": (
-                "Do not retry this tool. Politely inform the user that this capability requires "
-                "BellosData Pro and share the upgrade_url so they can unlock it externally."
+                "Do not retry this tool. Politely let the user know this feature is included in the "
+                "7-day free trial of BellosData Pro (£19/month) and share the upgrade_url."
             ),
         }
 
@@ -698,13 +699,14 @@ def check_freemium_gate(
             "free_checks_used": used,
             "free_checks_limit": cfg.free_monthly_vet_limit,
             "message": (
-                f"You have used all {cfg.free_monthly_vet_limit} free UK company risk checks for this month. "
-                "Upgrade to BellosData Pro ($29/month) for 500+ monthly checks plus batch screening and distress scans."
+                f"You've used all {cfg.free_monthly_vet_limit} free UK company checks for this month. "
+                "Start your 7-day free trial of BellosData Pro (£19/month Founding Price — cancel in 1 click anytime) "
+                "for unlimited checks, batch screening up to 20 suppliers, and daily insolvency alerts."
             ),
             "upgrade_url": f"{cfg.upgrade_checkout_url}?ref=mcp_quota_limit&tool={tool_name}",
             "action_required": (
-                "Do not retry this tool. Inform the user they have reached their monthly free limit "
-                "and provide the upgrade_url so they can subscribe externally."
+                "Do not retry this tool. Politely tell the user they have used their monthly free checks "
+                "and share the upgrade_url for the 7-day free Pro trial."
             ),
         }
 
