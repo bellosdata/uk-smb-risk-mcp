@@ -259,11 +259,13 @@ def create_asgi_app(
     )
 
     app.add_middleware(_ApifyAndFreemiumASGIMiddleware, store=store)
-    # Allow the BellosData company site (bellosdata.ai / Firebase Hosting) to post
-    # cookieless analytics beacons and run live preview checks cross-origin.
+    # Allow the BellosData company site (bellosdata.co.uk / bellosdata.ai / Firebase Hosting)
+    # to post cookieless analytics beacons and run live preview checks cross-origin.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
+            "https://bellosdata.co.uk",
+            "https://www.bellosdata.co.uk",
             "https://bellosdata.ai",
             "https://www.bellosdata.ai",
             "https://bellosdata.web.app",
