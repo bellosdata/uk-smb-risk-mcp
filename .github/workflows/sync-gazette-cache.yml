@@ -1,0 +1,35 @@
+name: Sync Gazette Insolvency Cache (Fair Use Off-Peak)
+
+on:
+  schedule:
+    # 02:00 UTC daily — strictly inside The Gazette's 9pm-7am UK Fair Use window
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Authenticate to Google Cloud
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Install minimal dependencies
+        run: pip install --no-cache-dir httpx pydantic pydantic-settings google-cloud-firestore
+
+      - name: Run Fair-Use Gazette cache sync
+        if: ${{ secrets.GCP_SA_KEY != '' }}
+        env:
+          PYTHONPATH: src
+          FIRESTORE_PROJECT_ID: bellosdata-mcp
+        run: python scripts/sync_gazette_cache.py

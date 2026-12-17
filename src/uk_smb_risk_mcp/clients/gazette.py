@@ -1,11 +1,15 @@
 """Async client for The Gazette Official Public Record Insolvency JSON Feed.
 
 Endpoint: https://www.thegazette.co.uk/insolvency/notice/data.json
-Auth: None required.
+Auth: None required (Open Government Licence v3.0).
+Fair Use Policy: Identifiable User-Agent with contact URL/email, <= 5 req/10s,
+and off-peak (9pm-7am UK) nightly snapshot caching into Firestore to avoid
+datacenter-IP 403/WAF blocks on Cloud Run.
 CRITICAL API QUIRK: `categorycode` and `noticetype` are evaluated with OR logic, NOT AND.
 This client strictly enforces passing ONLY ONE of them per request.
 """
 
+from collections.abc import Callable
 from datetime import date, timedelta
 import logging
 from typing import Any
@@ -27,6 +31,74 @@ NOTICE_TYPE_CODES: dict[str, str] = {
     "liquidation": "2443",  # Creditors' voluntary liquidation / resolutions for winding up
 }
 
+GAZETTE_FIRESTORE_COLLECTION = "gazette_cache"
+GAZETTE_FIRESTORE_DOC = "latest_corporate_insolvency"
+_SNAPSHOT_CACHE_KEY = "gazette:firestore_snapshot"
+
+
+def _load_firestore_snapshot(project_id: str) -> list[GazetteNoticeSummary]:
+    """Read the nightly cached corporate insolvency snapshot from Firestore (1 read/hour)."""
+    from google.cloud import firestore  # lazy import so local sqlite/test runs stay lightweight
+
+    db = firestore.Client(project=project_id or None)
+    snap = db.collection(GAZETTE_FIRESTORE_COLLECTION).document(GAZETTE_FIRESTORE_DOC).get()
+    if not snap.exists:
+        return []
+    data = snap.to_dict() or {}
+    raw_items = data.get("notices") or []
+    results: list[GazetteNoticeSummary] = []
+    for item in raw_items:
+        if isinstance(item, dict):
+            try:
+                results.append(GazetteNoticeSummary.model_validate(item))
+            except Exception:
+                continue
+    return results
+
+
+def _filter_cached_notices(
+    notices: list[GazetteNoticeSummary],
+    *,
+    text: str | None = None,
+    notice_type_filter: NoticeTypeFilter = "all_corporate",
+    days_back: int | None = None,
+    page_size: int = 25,
+) -> list[GazetteNoticeSummary]:
+    """Filter cached corporate insolvency notices in-memory with identical semantics."""
+    cutoff_iso = (
+        (date.today() - timedelta(days=days_back)).isoformat()
+        if days_back is not None and days_back > 0
+        else None
+    )
+    needle = text.strip().lower() if text and text.strip() else None
+    code_filter = NOTICE_TYPE_CODES.get(notice_type_filter) if notice_type_filter != "all_corporate" else None
+
+    matched: list[GazetteNoticeSummary] = []
+    for n in notices:
+        if cutoff_iso and n.published_date and n.published_date < cutoff_iso:
+            continue
+        if code_filter:
+            nt_lower = (n.notice_type or "").lower()
+            title_lower = (n.title or "").lower()
+            expected_words = {
+                "2450": ("2450", "winding-up", "winding up", "petition"),
+                "2410": ("2410", "administration", "administrator"),
+                "2443": ("2443", "liquidation", "liquidator", "voluntary"),
+            }.get(code_filter, (code_filter,))
+            if not any(w in nt_lower or w in title_lower for w in expected_words):
+                continue
+        if needle:
+            haystack = f"{n.title} {n.company_number or ''} {n.notice_id}".lower()
+            # Match either exact substring or all significant tokens (length >= 3)
+            if needle not in haystack:
+                tokens = [tok for tok in needle.replace(",", " ").split() if len(tok) >= 3]
+                if not tokens or not all(tok in haystack for tok in tokens):
+                    continue
+        matched.append(n)
+        if len(matched) >= page_size:
+            break
+    return matched
+
 
 class GazetteClient:
     def __init__(
@@ -34,6 +106,7 @@ class GazetteClient:
         settings: Settings | None = None,
         http_client: httpx.AsyncClient | None = None,
         cache: AsyncTTLCache | None = None,
+        snapshot_loader: Callable[[], list[GazetteNoticeSummary]] | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._owns_client = http_client is None
@@ -47,10 +120,30 @@ class GazetteClient:
             follow_redirects=True,
         )
         self._cache = cache or AsyncTTLCache(ttl_seconds=self._settings.cache_ttl_seconds)
+        self._snapshot_loader = snapshot_loader
 
     async def aclose(self) -> None:
         if self._owns_client:
             await self._client.aclose()
+
+    def _get_cached_snapshot(self) -> list[GazetteNoticeSummary]:
+        cached_snap = self._cache.get(_SNAPSHOT_CACHE_KEY)
+        if cached_snap is not None:
+            return cached_snap
+
+        notices: list[GazetteNoticeSummary] = []
+        if self._snapshot_loader is not None:
+            notices = self._snapshot_loader()
+        elif self._settings.storage_backend == "firestore":
+            try:
+                notices = _load_firestore_snapshot(self._settings.firestore_project_id)
+            except Exception as exc:
+                logger.warning("Failed to load Firestore Gazette snapshot: %s", exc)
+                notices = []
+
+        if notices:
+            self._cache.set(_SNAPSHOT_CACHE_KEY, notices)
+        return notices
 
     async def search_insolvency_notices(
         self,
@@ -61,8 +154,9 @@ class GazetteClient:
         page_size: int = 25,
     ) -> list[GazetteNoticeSummary]:
         """Fetch corporate insolvency notices using strict single-filter semantics (no OR-widening)."""
+        bounded_size = min(max(1, page_size), 100)
         params: dict[str, Any] = {
-            "results-page-size": min(max(1, page_size), 100),
+            "results-page-size": bounded_size,
             "sort-by": "latest-date",
         }
 
@@ -86,9 +180,39 @@ class GazetteClient:
         if cached is not None:
             return cached
 
-        response = await self._client.get("/insolvency/notice/data.json", params=params)
-        response.raise_for_status()
-        payload = response.json()
+        # Fast-path on Cloud Run (Firestore backend): serve from nightly Fair-Use snapshot (<1ms, 0% 403s)
+        if self._settings.storage_backend == "firestore" and self._owns_client and self._snapshot_loader is None:
+            snapshot = self._get_cached_snapshot()
+            if snapshot:
+                filtered = _filter_cached_notices(
+                    snapshot,
+                    text=text,
+                    notice_type_filter=notice_type_filter,
+                    days_back=days_back,
+                    page_size=bounded_size,
+                )
+                self._cache.set(cache_key, filtered)
+                return filtered
+
+        try:
+            response = await self._client.get("/insolvency/notice/data.json", params=params)
+            response.raise_for_status()
+            payload = response.json()
+        except httpx.HTTPError as exc:
+            # Graceful fallback to nightly Firestore/injected snapshot on 403/429 WAF blocks
+            snapshot = self._get_cached_snapshot()
+            if snapshot:
+                logger.info("Gazette live API returned %s; serving from cached snapshot.", exc)
+                filtered = _filter_cached_notices(
+                    snapshot,
+                    text=text,
+                    notice_type_filter=notice_type_filter,
+                    days_back=days_back,
+                    page_size=bounded_size,
+                )
+                self._cache.set(cache_key, filtered)
+                return filtered
+            raise
 
         entries = payload.get("entry", [])
         if isinstance(entries, dict):

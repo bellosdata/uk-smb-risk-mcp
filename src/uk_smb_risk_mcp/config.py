@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = 3600
     ch_max_requests_per_5min: int = 540  # Safety margin below official 600 / 5 min limit
     http_timeout_seconds: float = 15.0
-    user_agent: str = "BellosData-UK-SMB-Risk-MCP/0.1.0 (+https://bellosdata.com)"
+    user_agent: str = "BellosData-UK-Company-Risk/0.2.0 (+https://bellosdata.co.uk; timi@bellosdata.co.uk)"
 
     # Hosting & billing modes
     enable_apify_billing: bool = True
